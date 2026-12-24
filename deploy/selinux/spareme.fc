@@ -1,0 +1,6 @@
+/usr/local/bin/spareme                      --  gen_context(system_u:object_r:spareme_exec_t,s0)
+/etc/spareme(/.*)?                              gen_context(system_u:object_r:spareme_etc_t,s0)
+/etc/spareme/tls(/.*)?                          gen_context(system_u:object_r:spareme_cert_t,s0)
+/var/lib/spareme(/.*)?                          gen_context(system_u:object_r:spareme_var_lib_t,s0)
+/usr/lib/systemd/system/spareme.*           --  gen_context(system_u:object_r:spareme_unit_file_t,s0)
+/etc/systemd/system/spareme.*               --  gen_context(system_u:object_r:spareme_unit_file_t,s0)

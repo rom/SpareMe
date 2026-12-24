@@ -1,0 +1,17 @@
+# Reloads SpareMe when its TLS certificate or key changes, e.g. after
+# a Let's Encrypt renewal or scripts/gen-selfsigned.sh. The server also
+# notices a changed modification time on its own; this makes it immediate.
+# Enable with:  systemctl enable --now spareme-certs-reload.path
+[Unit]
+Description=Watch the SpareMe TLS certificate for changes
+
+[Path]
+PathChanged=/etc/spareme/tls/cert.pem
+PathChanged=/etc/spareme/tls/key.pem
+Unit=spareme-certs-reload.service
+# A renewal writes both files: coalesce into one reload.
+TriggerLimitIntervalSec=10s
+TriggerLimitBurst=4
+
+[Install]
+WantedBy=multi-user.target
