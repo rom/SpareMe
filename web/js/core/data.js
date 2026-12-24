@@ -41,7 +41,7 @@ export const CAST = {
     bio: N_('Sings when she strikes. The pins have been known to fall before the ball arrives.'), line: N_('It is not over until I sing.') },
   flamingo: { id: 'flamingo', name: 'Dolores', title: N_('Flamingo, league diva'), stats: [2, 3, 5], ball: '#ff4f9a', seed: 5,
     bio: N_('Bowls on one leg. Says two would be showing off.'), line: N_('Darling, please. Do not embarrass yourself on my lane.') },
-  walrus: { id: 'walrus', name: 'Captain Valdemar', title: N_('Walrus, master of the S/S Gutterball'), stats: [5, 3, 1], ball: '#123c6b', seed: 6,
+  walrus: { id: 'walrus', name: 'Valdemar', title: N_('Walrus, master of the S/S Gutterball'), stats: [5, 3, 1], ball: '#123c6b', seed: 6,
     bio: N_('Forty years at sea and never once found the horizon. Blames the horizon.'), line: N_('She rolls a bit. So do I.') },
   penguin: { id: 'penguin', name: 'Pontus', title: N_('Penguin, always in black tie'), stats: [2, 5, 2], ball: '#111827', seed: 7,
     bio: N_('Slides down the lane after the ball. The rule book is silent on this.'), line: N_('Do try not to slip, old chap.') },
@@ -53,7 +53,7 @@ export const CAST = {
     bio: N_('Slices a ten-pin rack so thinly that you can read the score through it.'), line: N_('Today’s special: your defeat. With ginger.') },
   goat: { id: 'goat', name: 'Morgana', title: N_('Goat, resident witch'), stats: [3, 2, 5], ball: '#5b2a86', seed: 11,
     bio: N_('Ate the score sheets of 1987. Regrets nothing.'), line: N_('I have foreseen your gutter ball.') },
-  lion: { id: 'lion', name: 'Leopold the Kingpin', title: N_('Lion, champion of everything'), stats: [4, 5, 5], ball: '#ffb300', seed: 12,
+  lion: { id: 'lion', name: 'Leopold', title: N_('Lion, champion of everything'), stats: [4, 5, 5], ball: '#ffb300', seed: 12,
     bio: N_('Undefeated since he bought the league. His mane has its own dressing room.'), line: N_('Kneel. Or at least bend your knees when you release.') },
 };
 export const CAST_LIST = Object.values(CAST);
