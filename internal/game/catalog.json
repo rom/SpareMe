@@ -1,0 +1,755 @@
+{
+ "rules": [
+  {
+   "id": "tenpin",
+   "name": "Ten-pin",
+   "balls": 2,
+   "full": 10,
+   "scoring": "bonus",
+   "notap": 0,
+   "low": false,
+   "deadwood": false,
+   "lengths": [
+    10,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "cup",
+   "name": "Cup night",
+   "balls": 2,
+   "full": 10,
+   "scoring": "bonus",
+   "notap": 0,
+   "low": false,
+   "deadwood": false,
+   "lengths": [
+    3
+   ]
+  },
+  {
+   "id": "world",
+   "name": "World scoring",
+   "balls": 2,
+   "full": 10,
+   "scoring": "current",
+   "notap": 0,
+   "low": false,
+   "deadwood": false,
+   "lengths": [
+    10,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "notap",
+   "name": "Nine-pin no-tap",
+   "balls": 2,
+   "full": 10,
+   "scoring": "bonus",
+   "notap": 9,
+   "low": false,
+   "deadwood": false,
+   "lengths": [
+    10,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "ninepin",
+   "name": "Nine-pin",
+   "balls": 1,
+   "full": 9,
+   "scoring": "sum",
+   "notap": 0,
+   "low": false,
+   "deadwood": false,
+   "lengths": [
+    20,
+    10
+   ]
+  },
+  {
+   "id": "duckpin",
+   "name": "Duckpin",
+   "balls": 3,
+   "full": 10,
+   "scoring": "bonus",
+   "notap": 0,
+   "low": false,
+   "deadwood": false,
+   "lengths": [
+    10,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "candlepin",
+   "name": "Candlepin",
+   "balls": 3,
+   "full": 10,
+   "scoring": "bonus",
+   "notap": 0,
+   "low": false,
+   "deadwood": true,
+   "lengths": [
+    10,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "fivepin",
+   "name": "Five-pin",
+   "balls": 3,
+   "full": 15,
+   "scoring": "bonus",
+   "notap": 0,
+   "low": false,
+   "deadwood": false,
+   "lengths": [
+    10,
+    5,
+    3
+   ]
+  },
+  {
+   "id": "lowball",
+   "name": "Low-ball",
+   "balls": 2,
+   "full": 10,
+   "scoring": "bonus",
+   "notap": 0,
+   "low": true,
+   "deadwood": false,
+   "lengths": [
+    10,
+    5,
+    3
+   ]
+  }
+ ],
+ "difficulties": [
+  {
+   "id": "super-easy",
+   "name": "Super easy",
+   "mult": 0.4,
+   "extra": 2
+  },
+  {
+   "id": "easy",
+   "name": "Easy",
+   "mult": 0.7,
+   "extra": 1
+  },
+  {
+   "id": "normal",
+   "name": "Normal",
+   "mult": 1,
+   "extra": 0
+  },
+  {
+   "id": "hard",
+   "name": "Hard",
+   "mult": 1.5,
+   "extra": 0
+  },
+  {
+   "id": "super-hard",
+   "name": "Super hard",
+   "mult": 2,
+   "extra": 0
+  },
+  {
+   "id": "insane",
+   "name": "Insane",
+   "mult": 3,
+   "extra": 0
+  }
+ ],
+ "alleys": [
+  {
+   "id": "classic",
+   "name": "Bosse’s Bowl-O-Rama"
+  },
+  {
+   "id": "ship",
+   "name": "S/S Gutterball"
+  },
+  {
+   "id": "ice",
+   "name": "Frostbite Rink"
+  },
+  {
+   "id": "moon",
+   "name": "Tranquility Lanes"
+  },
+  {
+   "id": "viking",
+   "name": "Ragnar’s Longhouse"
+  },
+  {
+   "id": "sushi",
+   "name": "Sushi Bar Kegelzushi"
+  },
+  {
+   "id": "haunted",
+   "name": "Haunted Manor"
+  },
+  {
+   "id": "palace",
+   "name": "The Kingpin’s Palace"
+  }
+ ],
+ "cast": [
+  {
+   "id": "moose",
+   "name": "Bosse"
+  },
+  {
+   "id": "raccoon",
+   "name": "Rolle"
+  },
+  {
+   "id": "duck",
+   "name": "Dame Kvack"
+  },
+  {
+   "id": "hippo",
+   "name": "Ophelia"
+  },
+  {
+   "id": "flamingo",
+   "name": "Dolores"
+  },
+  {
+   "id": "walrus",
+   "name": "Valdemar"
+  },
+  {
+   "id": "penguin",
+   "name": "Pontus"
+  },
+  {
+   "id": "frog",
+   "name": "Major Grodd"
+  },
+  {
+   "id": "bear",
+   "name": "Björn Ironpaw"
+  },
+  {
+   "id": "redpanda",
+   "name": "Mochi"
+  },
+  {
+   "id": "goat",
+   "name": "Morgana"
+  },
+  {
+   "id": "lion",
+   "name": "Leopold"
+  }
+ ],
+ "sabotages": [
+  "banana",
+  "gutter",
+  "cat",
+  "soap",
+  "glue"
+ ],
+ "levels": [
+  {
+   "id": 1,
+   "title": "Warm-up",
+   "alley": "classic",
+   "goal": "count",
+   "balls": 2,
+   "need": 5,
+   "pins": 10,
+   "stars": [
+    10,
+    8
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Spare me!",
+   "alley": "classic",
+   "goal": "clear",
+   "balls": 3,
+   "need": 3,
+   "pins": 3,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Baby split",
+   "alley": "classic",
+   "goal": "clear",
+   "balls": 4,
+   "need": 2,
+   "pins": 2,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 4,
+   "title": "The detour",
+   "alley": "classic",
+   "goal": "clear",
+   "balls": 4,
+   "need": 4,
+   "pins": 4,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 5,
+   "title": "The diva",
+   "alley": "classic",
+   "goal": "boss",
+   "rival": "flamingo",
+   "rules": "cup",
+   "frames": 3
+  },
+  {
+   "id": 6,
+   "title": "Sea legs",
+   "alley": "ship",
+   "goal": "count",
+   "balls": 2,
+   "need": 7,
+   "pins": 10,
+   "stars": [
+    10,
+    9
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Loose cargo",
+   "alley": "ship",
+   "goal": "clear",
+   "balls": 4,
+   "need": 3,
+   "pins": 3,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Man overboard",
+   "alley": "ship",
+   "goal": "clear",
+   "balls": 5,
+   "need": 2,
+   "pins": 2,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 9,
+   "title": "Save the first mate",
+   "alley": "ship",
+   "goal": "guard",
+   "balls": 5,
+   "need": 4,
+   "pins": 5,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 10,
+   "title": "The captain",
+   "alley": "ship",
+   "goal": "boss",
+   "rival": "walrus",
+   "rules": "ninepin",
+   "frames": 10
+  },
+  {
+   "id": 11,
+   "title": "Domino day",
+   "alley": "ice",
+   "goal": "clear",
+   "balls": 3,
+   "need": 5,
+   "pins": 5,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 12,
+   "title": "Curling",
+   "alley": "ice",
+   "goal": "gold",
+   "balls": 4,
+   "need": 1,
+   "pins": 4,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 13,
+   "title": "The snake eyes",
+   "alley": "ice",
+   "goal": "clear",
+   "balls": 5,
+   "need": 2,
+   "pins": 2,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 14,
+   "title": "Penguin crossing",
+   "alley": "ice",
+   "goal": "clear",
+   "balls": 4,
+   "need": 6,
+   "pins": 6,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 15,
+   "title": "Black tie",
+   "alley": "ice",
+   "goal": "boss",
+   "rival": "penguin",
+   "rules": "candlepin",
+   "frames": 3
+  },
+  {
+   "id": 16,
+   "title": "One small step",
+   "alley": "moon",
+   "goal": "count",
+   "balls": 3,
+   "need": 4,
+   "pins": 10,
+   "stars": [
+    9,
+    7
+   ]
+  },
+  {
+   "id": 17,
+   "title": "Wormhole",
+   "alley": "moon",
+   "goal": "clear",
+   "balls": 4,
+   "need": 3,
+   "pins": 3,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 18,
+   "title": "Crater field",
+   "alley": "moon",
+   "goal": "clear",
+   "balls": 5,
+   "need": 4,
+   "pins": 4,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 19,
+   "title": "Big four",
+   "alley": "moon",
+   "goal": "clear",
+   "balls": 5,
+   "need": 4,
+   "pins": 4,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 20,
+   "title": "Lunar commander",
+   "alley": "moon",
+   "goal": "boss",
+   "rival": "frog",
+   "rules": "cup",
+   "frames": 3
+  },
+  {
+   "id": 21,
+   "title": "Shield wall",
+   "alley": "viking",
+   "goal": "clear",
+   "balls": 4,
+   "need": 4,
+   "pins": 4,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 22,
+   "title": "The axe",
+   "alley": "viking",
+   "goal": "clear",
+   "balls": 5,
+   "need": 4,
+   "pins": 4,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 23,
+   "title": "Hand in hand",
+   "alley": "viking",
+   "goal": "clear",
+   "balls": 3,
+   "need": 6,
+   "pins": 6,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 24,
+   "title": "Longship launch",
+   "alley": "viking",
+   "goal": "gold",
+   "balls": 4,
+   "need": 1,
+   "pins": 5,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 25,
+   "title": "Berserker",
+   "alley": "viking",
+   "goal": "boss",
+   "rival": "bear",
+   "rules": "notap",
+   "frames": 3
+  },
+  {
+   "id": 26,
+   "title": "Rush hour",
+   "alley": "sushi",
+   "goal": "count",
+   "balls": 2,
+   "need": 7,
+   "pins": 10,
+   "stars": [
+    10,
+    9
+   ]
+  },
+  {
+   "id": 27,
+   "title": "Wasabi",
+   "alley": "sushi",
+   "goal": "clear",
+   "balls": 4,
+   "need": 3,
+   "pins": 3,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 28,
+   "title": "Order up",
+   "alley": "sushi",
+   "goal": "clear",
+   "balls": 5,
+   "need": 6,
+   "pins": 6,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 29,
+   "title": "Greek church",
+   "alley": "sushi",
+   "goal": "clear",
+   "balls": 5,
+   "need": 5,
+   "pins": 5,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 30,
+   "title": "The blade",
+   "alley": "sushi",
+   "goal": "boss",
+   "rival": "redpanda",
+   "rules": "duckpin",
+   "frames": 3
+  },
+  {
+   "id": 31,
+   "title": "Draughty",
+   "alley": "haunted",
+   "goal": "clear",
+   "balls": 4,
+   "need": 10,
+   "pins": 10,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 32,
+   "title": "Scaredy pins",
+   "alley": "haunted",
+   "goal": "clear",
+   "balls": 6,
+   "need": 6,
+   "pins": 6,
+   "stars": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": 33,
+   "title": "Do not wake grandpa",
+   "alley": "haunted",
+   "goal": "guard",
+   "balls": 5,
+   "need": 3,
+   "pins": 5,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 34,
+   "title": "Through the wall",
+   "alley": "haunted",
+   "goal": "clear",
+   "balls": 5,
+   "need": 4,
+   "pins": 4,
+   "stars": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": 35,
+   "title": "Toil and trouble",
+   "alley": "haunted",
+   "goal": "boss",
+   "rival": "goat",
+   "rules": "lowball",
+   "frames": 3
+  },
+  {
+   "id": 36,
+   "title": "Royal guard",
+   "alley": "palace",
+   "goal": "clear",
+   "balls": 5,
+   "need": 4,
+   "pins": 4,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 37,
+   "title": "Crown jewels",
+   "alley": "palace",
+   "goal": "gold",
+   "balls": 5,
+   "need": 3,
+   "pins": 5,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 38,
+   "title": "Missan’s favourite spot",
+   "alley": "palace",
+   "goal": "clear",
+   "balls": 5,
+   "need": 3,
+   "pins": 3,
+   "stars": [
+    2,
+    3
+   ]
+  },
+  {
+   "id": 39,
+   "title": "The gauntlet",
+   "alley": "palace",
+   "goal": "clear",
+   "balls": 7,
+   "need": 6,
+   "pins": 6,
+   "stars": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": 40,
+   "title": "The Kingpin",
+   "alley": "palace",
+   "goal": "boss",
+   "rival": "lion",
+   "rules": "tenpin",
+   "frames": 5
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+# SELinux policy module for the SpareMe server.
+# Build and install: deploy/selinux/build.sh   (needs selinux-policy-devel)
+#
+# One confined domain, spareme_t, entered when systemd starts
+# /usr/local/bin/spareme (spareme_exec_t). It may:
+#   * bind (never connect to) its port (spareme_port_t, tcp 8300 by
+#     default, labelled by build.sh) and the http ports 80/443 (http_port_t)
+#   * read its configuration (spareme_etc_t) and TLS files
+#     (spareme_cert_t)
+#   * manage its state directory (spareme_var_lib_t: scores,
+#     profiles, ACME webroot)
+# It may not execute anything (only its own entrypoint, by systemd), make
+# outbound connections, read home directories or other services' data.
+policy_module(spareme, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type spareme_t;
+type spareme_exec_t;
+init_daemon_domain(spareme_t, spareme_exec_t)
+
+type spareme_etc_t;
+files_config_file(spareme_etc_t)
+
+type spareme_cert_t;
+files_type(spareme_cert_t)
+
+type spareme_var_lib_t;
+files_type(spareme_var_lib_t)
+
+# semanage port -a -t spareme_port_t -p tcp 8300   (build.sh does it)
+type spareme_port_t;
+corenet_port(spareme_port_t)
+
+type spareme_unit_file_t;
+# refpolicy (Debian) calls it init_unit_file, Fedora/RHEL systemd_unit_file
+ifdef(`init_unit_file',`
+	init_unit_file(spareme_unit_file_t)
+',`
+	systemd_unit_file(spareme_unit_file_t)
+')
+
+########################################
+# Process
+########################################
+
+# signals between its own threads (Go runtime), lowering rlimits, the
+# built-in sandbox (capget/capset on itself, no_new_privs, seccomp, Landlock)
+allow spareme_t self:process { signal_perms getsched setrlimit getcap setcap };
+allow spareme_t self:fifo_file rw_fifo_file_perms;
+allow spareme_t self:unix_stream_socket create_stream_socket_perms;
+allow spareme_t self:unix_dgram_socket create_socket_perms;
+
+# Only used with the optional CAP_NET_BIND_SERVICE in the unit (port 80/443).
+allow spareme_t self:capability net_bind_service;
+# The server never needs these; keep the audit log quiet when it probes
+# (e.g. the sandbox's bounding-set and secure-bits calls).
+dontaudit spareme_t self:capability { setpcap setuid setgid dac_override dac_read_search sys_admin sys_resource };
+
+########################################
+# Network: listen only
+########################################
+
+allow spareme_t self:tcp_socket { create_stream_socket_perms };
+corenet_tcp_bind_generic_node(spareme_t)
+allow spareme_t spareme_port_t:tcp_socket name_bind;
+# -port 443 and -http-redirect-port 80
+corenet_tcp_bind_http_port(spareme_t)
+# Intentionally absent: any name_connect permission. The server makes no
+# outbound connections, so it cannot be used to reach other hosts or
+# services even when compromised.
+
+########################################
+# Files
+########################################
+
+read_files_pattern(spareme_t, spareme_etc_t, spareme_etc_t)
+list_dirs_pattern(spareme_t, spareme_etc_t, spareme_etc_t)
+
+read_files_pattern(spareme_t, spareme_cert_t, spareme_cert_t)
+read_lnk_files_pattern(spareme_t, spareme_cert_t, spareme_cert_t)
+list_dirs_pattern(spareme_t, spareme_cert_t, spareme_cert_t)
+
+manage_files_pattern(spareme_t, spareme_var_lib_t, spareme_var_lib_t)
+manage_dirs_pattern(spareme_t, spareme_var_lib_t, spareme_var_lib_t)
+files_var_lib_filetrans(spareme_t, spareme_var_lib_t, { dir file })
+files_search_var_lib(spareme_t)
+files_search_etc(spareme_t)
+
+# no execution of its own files
+neverallow spareme_t { spareme_etc_t spareme_cert_t spareme_var_lib_t }:file { execute execute_no_trans entrypoint };
+neverallow spareme_t { spareme_etc_t spareme_cert_t }:file { write append create unlink rename };
+neverallow spareme_t spareme_port_t:tcp_socket name_connect;
+
+########################################
+# System
+########################################
+
+# /proc/self, /proc/sys/net/core/somaxconn (read by Go's net package),
+# /sys/kernel/mm/transparent_hugepage (Go runtime), time zones, MIME table
+kernel_read_system_state(spareme_t)
+kernel_read_kernel_sysctls(spareme_t)
+kernel_read_net_sysctls(spareme_t)
+dev_read_sysfs(spareme_t)
+dev_read_urand(spareme_t)
+dev_rw_null(spareme_t)
+fs_getattr_all_fs(spareme_t)
+files_read_etc_files(spareme_t)
+miscfiles_read_localization(spareme_t)
+logging_send_syslog_msg(spareme_t)
+
+optional_policy(`
+	# certificates in the system store (only when configured to read
+	# /etc/pki or /etc/ssl directly)
+	miscfiles_read_generic_certs(spareme_t)
+')

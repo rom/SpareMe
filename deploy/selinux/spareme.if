@@ -1,0 +1,54 @@
+## <summary>SpareMe web game server.</summary>
+
+########################################
+## <summary>
+##	Read the SpareMe configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`spareme_read_config',`
+	gen_require(`
+		type spareme_etc_t;
+	')
+	files_search_etc($1)
+	list_dirs_pattern($1, spareme_etc_t, spareme_etc_t)
+	read_files_pattern($1, spareme_etc_t, spareme_etc_t)
+')
+
+########################################
+## <summary>
+##	Install TLS certificates for SpareMe
+##	(e.g. for a certbot deploy hook domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`spareme_manage_certs',`
+	gen_require(`
+		type spareme_etc_t, spareme_cert_t;
+	')
+	files_search_etc($1)
+	search_dirs_pattern($1, spareme_etc_t, spareme_etc_t)
+	manage_files_pattern($1, spareme_cert_t, spareme_cert_t)
+')
+
+########################################
+## <summary>
+##	Manage the ACME webroot in the SpareMe state directory
+##	(certbot --webroot).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`spareme_manage_var_lib',`
+	gen_require(`
+		type spareme_var_lib_t;
+	')
+	files_search_var_lib($1)
+	manage_dirs_pattern($1, spareme_var_lib_t, spareme_var_lib_t)
+	manage_files_pattern($1, spareme_var_lib_t, spareme_var_lib_t)
+')

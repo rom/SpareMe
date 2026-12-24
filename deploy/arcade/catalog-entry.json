@@ -1,0 +1,75 @@
+{
+  "id": "spareme",
+  "title": "Spare Me!",
+  "tagline": "Bowling for animals who behave like people. Mostly.",
+  "description": "Ten-pin bowling with real 3D pin physics, hook, spin and oil patterns, played by a moose, a flamingo and ten other animals. Nine rule sets, eight silly alleys from a tilting ship to a sushi conveyor belt, pins that duck, faint and run away, sabotage after every strike, a cup and forty solo levels with trick shots and bosses.",
+  "genre": "Sports",
+  "categories": ["sports", "arcade"],
+  "features": ["single", "local", "versus", "3d"],
+  "color": "#e0342f",
+  "cover": "spareme.jpg",
+  "players": "1-4",
+  "tags": ["bowling", "9 rule sets", "8 alleys", "40 levels", "6 difficulties", "gamepad", "touch"],
+  "command": "spareme",
+  "args": [
+    "-listen", "{address}",
+    "-port", "{port}",
+    "-data-dir", "{data}",
+    "-trusted-proxies", "127.0.0.1/32,::1/128"
+  ],
+  "healthPath": "/healthz",
+  "nativeGamepad": true,
+  "language": { "storage": "spareme.settings.v1", "field": "lang" },
+  "highScores": {
+    "paths": ["/api/scores?difficulty=all"],
+    "list": "entries",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "difficulty",
+    "submitPath": "/api/scores"
+  },
+  "controls": [
+    { "keys": "← →", "action": "Step sideways along the foul line" },
+    { "keys": "Space", "action": "Aim, power, spin: three presses bowl the ball" },
+    { "keys": "Mouse / touch", "action": "Drag sideways to move, flick up to bowl; a curved flick gives spin" },
+    { "keys": "R", "action": "Start the throw over" },
+    { "keys": "O / V", "action": "Show the oil, switch between 3D and 2D" },
+    { "keys": "Shift", "action": "Fast forward" },
+    { "keys": "Esc / P", "action": "Pause menu" }
+  ],
+  "keys": {
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "a": "Space",
+    "b": "KeyP",
+    "x": "KeyR",
+    "y": "KeyO",
+    "start": "Enter",
+    "select": "KeyH"
+  },
+  "translations": {
+    "sv": {
+      "tagline": "Bowling för djur som beter sig som folk. För det mesta.",
+      "description": "Tiokägel med riktig kägelfysik i 3D, skruv och oljemönster, spelat av en älg, en flamingo och tio andra djur. Nio regelvarianter, åtta tokiga hallar från ett rullande fartyg till ett sushiband, käglor som duckar, svimmar och springer sin väg, sabotage efter varje strike, en cup och fyrtio solobanor med trickkast och bossar.",
+      "genre": "Sport",
+      "tags": ["bowling", "9 regelvarianter", "8 hallar", "40 banor", "6 svårighetsgrader", "handkontroll", "pekskärm"],
+      "controls": [
+        { "keys": "← →", "action": "Kliv i sidled längs övertrampslinjen" },
+        { "keys": "Mellanslag", "action": "Sikte, kraft, skruv: tre tryck kastar klotet" },
+        { "keys": "Mus / pek", "action": "Dra i sidled för att flytta, svep uppåt för att kasta; ett böjt svep ger skruv" },
+        { "keys": "R", "action": "Börja om kastet" },
+        { "keys": "O / V", "action": "Visa oljan, växla mellan 3D och 2D" },
+        { "keys": "Shift", "action": "Snabbspola" },
+        { "keys": "Esc / P", "action": "Pausmeny" }
+      ]
+    }
+  },
+  "source": {
+    "repo": "https://github.com/rom/SpareMe",
+    "build": "make build",
+    "install": ["bin/spareme:spareme"]
+  }
+}

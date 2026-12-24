@@ -1,0 +1,13 @@
+{
+  "name": "spareme-tools",
+  "private": true,
+  "type": "module",
+  "description": "Developer tools only: vendoring of three.js and Rapier, and the character baker. The game builds without them.",
+  "devDependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource/lilita-one": "*",
+    "esbuild": "*",
+    "meshoptimizer": "*",
+    "three": "0.188.0"
+  }
+}
