@@ -3,8 +3,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
-html { font-size: clamp(13px, 0.55vw + 0.6vh + 6px, 34px); -webkit-text-size-adjust: 100%; }
-html.large-text { font-size: clamp(15px, 0.65vw + 0.7vh + 7px, 40px); }
+html { font-size: clamp(13px, max(0.55vw + 0.6vh + 6px, 2.1vmin), 64px); -webkit-text-size-adjust: 100%; }
+html.large-text { font-size: clamp(15px, max(0.65vw + 0.7vh + 7px, 2.5vmin), 76px); }
 body {
   font-family: var(--font-ui);
   line-height: 1.4;

@@ -40,7 +40,7 @@ export class View2D {
     this.canvas.width = w * d; this.canvas.height = h * d;
     const tall = w < h * 0.85;
     // lane strip and pin window
-    if (tall) { const pw = Math.min(w * 0.94, h * 0.4); this.win = { x: (w - pw) / 2, y: h * 0.155, w: pw, h: pw * 0.72 }; const y0 = this.win.y + this.win.h + 14; this.strip = { x: w / 2, y: y0, w: Math.min(w * 0.42, 260), h: h * 0.88 - y0 }; } else { const lw = Math.min(w * 0.2, h * 0.36); this.strip = { x: w * 0.34, y: h * 0.13, w: lw, h: h * 0.74 }; const pw = Math.min(w * 0.44, h * 0.8); this.win = { x: w * 0.53, y: h * 0.2, w: pw, h: pw * 0.72 }; }
+    if (tall) { const pw = Math.min(w * 0.94, h * 0.4); this.win = { x: (w - pw) / 2, y: h * 0.155, w: pw, h: pw * 0.72 }; const y0 = this.win.y + this.win.h + 14; this.strip = { x: w / 2, y: y0, w: Math.min(w * 0.42, 260), h: h * 0.88 - y0 }; } else { const lw = Math.min(w * 0.2, h * 0.36); this.strip = { x: w * 0.34, y: h * 0.175, w: lw, h: h * 0.62 }; const pw = Math.min(w * 0.42, h * 0.78); this.win = { x: w * 0.53, y: h * 0.18, w: pw, h: pw * 0.72 }; }
     this.kx = this.strip.w / (2 * (LANE.half + LANE.gutter) + 0.12);
   }
   unload() {}

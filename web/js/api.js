@@ -33,7 +33,7 @@ export function errorText(e) {
 }
 // what the server may answer
 N_('level {n} is still locked'); N_('that was too fast to be true'); N_('all lanes are taken, please try again later'); N_('this game has ended or expired');
-N_('please enter a name'); N_('the name may have at most {n} characters'); N_('the name may only contain letters, digits, spaces and - _ . \''); N_('slow down');
+N_('please enter a name'); N_('the name may have at most {n} characters'); N_('the name may only contain letters, digits, spaces and - _ . \''); N_('slow down'); N_('this game is already over'); N_('the game is not over'); N_('the game is not finished'); N_('this score was already submitted'); N_('internal error');
 
 export const api = {
   info: () => call('GET', 'api/info'),

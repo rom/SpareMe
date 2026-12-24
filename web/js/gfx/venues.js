@@ -143,7 +143,7 @@ const ship = {
 const ice = {
   lane: { style: 'ice', c1: '#8fd0ec', c2: '#e6f8ff', mark: '#1c6fb0', gloss: 1, blur: 0.9 }, capColor: '#f2fbff', bar: '#2f8fd8', gutter: { kind: 'ice', c1: '#4fa3cf', c2: '#a5dcf2', metal: 0, rough: 0.15 }, cap: undefined,
   env: { sky: 0x2f5a8a, ground: 0x8fb8d8, panels: [[0, 9, -8, 16, 3, 0x5affc0, 3], [6, 6, 5, 4, 4, 0xcfe6ff, 4]] }, envK: 0.6,
-  sun: { c: '#cfe0ff', k: 1.25, p: [-3, 9, 4] }, spotK: 5, rim: '#5fb0d0', fog: ['#16324f', 0.014], bloom: 0.2,
+  sun: { c: '#cfe0ff', k: 1.25, p: [-3, 9, 4] }, spotK: 3.5, rim: '#5fb0d0', fog: ['#16324f', 0.014], bloom: 0.2,
   lights: [['#ffb060', 7, -2.9, 1.2, 1.0, 7], ['#ffb060', 7, 3.1, 1.2, -4, 7], ['#7affd2', 16, 0, 5, -12, 16]],
   build(k, v) {
     sky(v, `c = mix(vec3(.05, .13, .26), vec3(.006, .018, .06), smoothstep(-.05, .5, d.y)); c += stars(d, 90.) * vec3(.9, .95, 1.) * smoothstep(0., .2, d.y); 
@@ -212,7 +212,7 @@ const moon = {
     k.at(13, 0, -27, 0.3, () => { k.lathe(hull, [[0.9, 1.4], [1.25, 2.6], [1.3, 4.5], [1.0, 6.6], [0.4, 8.2], [0, 8.8]], 0, 0, 0, { n: 36 }); for (let i = 0; i < 4; i++) k.at(0, 0, 0, i * PI / 2, () => k.slab(dk, [[1.1, 1.6], [2.2, 0.1], [2.3, 0], [2.0, 1.8], [1.2, 3.2]], 0.1, 0, 0, -0.05, { c: org })); k.torus(dk, 0.42, 0.08, 0, 5.2, 1.18, { c: org }); k.ball(glow('#9fe8ff', 1.5), 0.36, 0, 5.2, 1.08); });
     const sign = canvasTex(1024, 512, (q, w, h) => { q.fillStyle = '#0c1226'; q.fillRect(0, 0, w, h); const z = rnd(5); q.fillStyle = '#fff'; for (let i = 0; i < 160; i++) q.fillRect(z(0, w), z(0, h), 2, 2); q.fillStyle = '#c9ccd8'; q.beginPath(); q.arc(w / 2, h + 330, 520, 0, 7); q.fill(); q.fillStyle = '#a9adbd'; for (const [x, y, R] of [[330, 440, 30], [520, 400, 22], [700, 450, 38]]) { q.beginPath(); q.ellipse(x, y, R, R * 0.4, 0, 0, 7); q.fill(); } neonText(q, 'TRANQUILITY', w / 2, 130, 880, 150, '#35d6ff'); neonText(q, 'LANES', w / 2, 272, 700, 130, '#ff8a2a', '#fff0dd'); });
     pit(k, v, { side: hull, front: hull, tex: sign, w: 2.5, h: 1.3, emissive: 0.8 });
-    k.cyl(hull, 1.3, 1.3, 3.3, 0, 1.5, -19.2, { r: [PI / 2, 0, 0], n: 40, s: [1.05, 1, 0.9] }); for (const s of [-1, 1]) { k.cyl(dk, 0.18, 0.24, 2.5, s * 1.4, 1.15, -17.7, { c: '#c9cfdd' }); k.ball(glow('#ff4a3a', 3), 0.09, s * 1.4, 2.5, -17.7); }
+    k.cyl(hull, 1.3, 1.3, 1.6, 0, 1.5, -20.7, { r: [PI / 2, 0, 0], n: 40, s: [1.05, 1, 0.9] }); for (const s of [-1, 1]) { k.cyl(dk, 0.18, 0.24, 2.5, s * 1.4, 1.15, -17.7, { c: '#c9cfdd' }); k.ball(glow('#ff4a3a', 3), 0.09, s * 1.4, 2.5, -17.7); }
     ballReturn(k, v, { c1: '#c9cfdd', c2: '#ff8a2a', balls: ['#38b04a', '#b9a6ff', '#ff8a2a'] });
     v.screens(k, [[-2.6, 2.3, -0.4]]);
     audience(v, [[-2.6, 0, 4.9, 2.6], [2.7, 0, 5.0, -2.7]]);

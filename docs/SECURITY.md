@@ -28,9 +28,9 @@ anyone else (see "The trust model").
 
 - **The server owns the score.** The browser plays the game, because a
   smooth physics simulation at 60 frames per second has to run next to the
-  screen. The server decides everything that is shared: it keeps the match
-  (rules, venue, difficulty, opponent, race length, tour stage), checks
-  every frame report against hard limits, computes the score and the XP
+  screen. The server decides everything that is shared: it keeps the game
+  (rules, alley, difficulty, length, level), replays every throw on its own
+  score sheet, computes the points and the XP
   itself and ignores any score the client sends.
 - **The process needs almost nothing.** It is one static binary with
   embedded assets. It accepts connections on sockets it opened at startup,
@@ -44,7 +44,7 @@ anyone else (see "The trust model").
 ## 2. Layers at a glance
 
 ```
- browser   strict CSP (no inline script, no eval, 'self' only) · frame-ancestors
+ browser   strict CSP (no inline script, no JS eval, 'self' only) · frame-ancestors
            COOP/CORP · nosniff · Referrer-Policy · Permissions-Policy · HSTS (TLS)
  HTTP      body and header limits · timeouts · per-IP rate limits · input validation
            atomic JSON writes · trusted-proxy allow-list for client IPs
@@ -63,7 +63,7 @@ exact values.
 
 | Header | Purpose |
 |--------|---------|
-| `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors …` | Only the game's own scripts run, with no inline script, no `style=` attributes, no `eval` and no third-party hosts. The UI follows the same rules (the table, the balls, the venues, the music and the sound are all generated in the browser), so an injected `<script>` or `onerror=` does nothing. |
+| `Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors …` | Only the game's own scripts run, with no inline script, no `style=` attributes, no JavaScript `eval` and no third-party hosts. `'wasm-unsafe-eval'` lets the page compile WebAssembly, which the Rapier physics engine needs; it does not allow JavaScript from strings. The UI follows the same rules (the table, the balls, the venues, the music and the sound are all generated in the browser), so an injected `<script>` or `onerror=` does nothing. |
 | `frame-ancestors` (part of the CSP, set with `-frame-ancestors`) | Who may embed the game in a frame. The default is `'self'`. Inside the arcade launcher, set it to the launcher's origin. This stops clickjacking by other sites. |
 | `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin` | Isolates the page's browsing context and stops other sites from loading its resources. |
 | `X-Content-Type-Options: nosniff` | No MIME sniffing of responses. |
@@ -83,9 +83,9 @@ exact values.
   header is ignored and cannot be used to dodge the limit.
 - **Input validation.** Every value from the client is checked against an
   allow-list or a range before use: player names (length, printable
-  characters, no bidi or control characters), rules, venue, difficulty,
-  opponent, race length, tour stage and every number in a frame report.
-  Key bindings, colours, cloths and ball sets never reach the server: they live
+  characters, no bidi or control characters), rules, alley, difficulty,
+  bowler, length, level and every throw in a report.
+  Key bindings, colours and costumes never reach the server: they live
   in the browser's `localStorage`. Unknown JSON fields are rejected. Names are always inserted as
   text, never as HTML.
 - **Atomic writes.** `scores.json` and `profiles.json` are written to a
@@ -97,26 +97,23 @@ exact values.
 
 ### The trust model
 
-A frame report says who won, the scores, the balls the player potted,
-the best break, fouls, shots and the frame's length. Before the server
-accepts one:
+A report lists the throws of a finished game: the points of each and whether
+it cleared the pins. Before the server accepts one:
 
-- the match must exist, belong to the same client address and not be over;
-- every number must be within the limits of the rule set (for example at
-  most 15 pots in 8-ball, at most 155 for a snooker break, and a pool run
-  can never exceed the balls potted, a snooker break never the points);
-- a frame the player won must have at least one shot, and at least
-  `-min-frame-seconds` (default 4) must have passed on the server's clock
-  since the match started or the last frame;
-- the match is over once either side reaches the race length; later
-  reports are refused.
+- the game must exist, belong to the same client address and not be over;
+- the Go twin of the client's score sheet (`internal/game/score.go`) must
+  accept every throw: no more pins than are standing, no throw after the end,
+  and no frame missing. The total is the server's own sum, not the client's;
+- trick levels must stay within their balls and pins and reach their goal;
+- at least `-min-throw-seconds` (default 1.5) per throw must have passed on
+  the server's clock since the game started.
 
-The score and the XP come from the server's own formula
-(`internal/game/match.go`), scaled by the difficulty. A finished match is
-submitted once (`POST /api/scores`); a second submission is refused. Tour
-stages unlock on the server, per difficulty, only after the stage before
-was won. A forged report therefore yields at most a plausible-looking
-result at the chosen difficulty, never an arbitrary number, and it cannot
+The points and the XP come from the server's own formula
+(`internal/game/match.go`), scaled by the difficulty. A finished game goes on
+the top list once (`POST /api/scores`); a second submission is refused. Solo
+levels unlock on the server, per difficulty, only after the level before was
+won. Someone who forges a report can still claim a good game, since the pins
+fall in the browser, but never an arbitrary number, and they cannot
 change anybody else's entries.
 
 

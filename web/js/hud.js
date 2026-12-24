@@ -27,6 +27,7 @@ export class Hud {
         h('button', { class: 'icon-btn icon-oil', 'aria-label': t('Show the oil on the lane'), title: t('Show the oil on the lane'), onClick: () => this.act.oil?.() }, h('span', { class: 'drop' }))),
       this.sheet = h('div', { class: 'sheets' }),
       this.goal = h('div', { class: 'goal', hidden: true }),
+      this.camEl = h('div', { class: 'pin-cam', hidden: true }),
       this.rackEl = h('div', { class: 'rack', 'aria-hidden': 'true' }),
       this.msgs = h('div', { class: 'big-words', 'aria-live': 'polite' }),
       this.bubbles = h('div', { class: 'bubbles' }),
@@ -38,6 +39,9 @@ export class Hud {
     this.pins = { aim: $('.m-aim .meter-pin', this.met), power: $('.m-power .meter-pin', this.met), spin: $('.m-spin .meter-pin', this.met) };
   }
   show(on) { this.el.hidden = !on; if (!on) this.bubbles.replaceChildren(); }
+
+  /** The frame around the pin camera's picture. */
+  cam(r) { const on = !!r && document.documentElement.dataset.view === '3d'; if (this.camEl.hidden === on) { this.camEl.hidden = !on; this.rackEl.hidden = on; } if (on) Object.assign(this.camEl.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` }); }
 
   // --- meters -------------------------------------------------------------------
   meters(phase) {

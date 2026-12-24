@@ -192,7 +192,7 @@ export class Particles {
         this.any = true; const kind = L[o + 12], drag = kind === 1 ? 2.6 : kind === 3 ? 2.2 : 0.5; L[o + 6] += dt;
         const f = Math.max(0, 1 - drag * dt); L[o + 3] *= f; L[o + 5] *= f; L[o + 4] = L[o + 4] * f - (kind === 1 ? 0.28 : kind === 3 ? -0.02 : 0.7) * g * dt;
         L[o] += L[o + 3] * dt; L[o + 1] += L[o + 4] * dt; L[o + 2] += L[o + 5] * dt; if (L[o + 1] < 0.01 && L[o + 4] < 0) { L[o + 4] *= -0.35; L[o + 1] = 0.01; } L[o + 13] += dt * (kind === 1 ? 7 : 2);
-        const u = L[o + 6] / L[o + 7]; al = 1 - u * u; const s = L[o + 8] * (kind === 3 ? 1 + u * 3 : kind === 0 ? 1 - u * 0.6 : 1);
+        const u = L[o + 6] / L[o + 7]; al = (1 - u * u) * (kind === 3 ? 0.4 : 1); const s = L[o + 8] * (kind === 3 ? 1 + u * 3 : kind === 0 ? 1 - u * 0.6 : 1);
         this.a.array.set([L[o], L[o + 1], L[o + 2], s], i * 4); this.c.array.set([L[o + 9], L[o + 10], L[o + 11], al], i * 4); this.k.array[i * 2] = kind; this.k.array[i * 2 + 1] = L[o + 13];
       }
       this.c.array[i * 4 + 3] = al;

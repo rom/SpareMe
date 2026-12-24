@@ -37,7 +37,7 @@ export class Films {
     const btn = h('button', { class: 'btn btn-ghost film-skip', onClick: (e) => { e.stopPropagation(); this.skip(); } }); liveText(btn, () => t('Skip film'));
     this.el = h('div', { class: 'film', onClick: () => this.press() }, h('i', { class: 'bar-top' }), h('i', { class: 'bar-bottom' }), this.sub, btn);
     this.root.append(this.el); requestAnimationFrame(() => this.el.classList.add('in'));
-    s.freeActor = true; g.slowT = 0;
+    s.freeActor = true; g.slowT = 0; for (const p of s.people.values()) { p.free = true; p.ch.visible = false; }
     try { await script(this); } catch (e) { if (!(e instanceof Aborted) && e !== this) throw e; } finally {
       s.freeActor = false; s.film = null; this.on = false; liveText(this.sub, null); this.el.classList.remove('in'); const el = this.el; setTimeout(() => el.remove(), 500);
       for (const p of s.people.values()) { p.free = false; p.ch.visible = false; }

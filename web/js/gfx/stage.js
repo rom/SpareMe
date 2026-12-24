@@ -107,7 +107,7 @@ export class Stage {
     g.add(sun, sun.target); this.state.sun = sun;
     const hemi = new T.HemisphereLight(s.env.sky, s.env.ground, 0.5); g.add(hemi);
     for (const [c, i, x, y, z, d] of s.lights) { const l = new T.PointLight(c, i, d, 1.6); l.position.set(x, y, z); g.add(l); }
-    const sp = new T.SpotLight('#fff1d6', 15, 7, 0.95, 0.7, 1.4); sp.intensity = s.spotK ?? 15; sp.position.set(0, 1.5, -17.66); sp.target.position.set(0, 0.1, -18.7); g.add(sp, sp.target);
+    const sp = new T.SpotLight('#fff1d6', 15, 7, 0.95, 0.7, 1.4); sp.intensity = s.spotK ?? 6.5; sp.position.set(0, 1.5, -17.66); sp.target.position.set(0, 0.1, -18.7); g.add(sp, sp.target);
     const key = (this.key = new T.SpotLight('#fff3e0', 10, 9, 0.42, 0.8, 1.3)); key.position.set(1.5, 3.2, -3.4); key.target.position.set(-0.6, 0.9, 1.4); g.add(key, key.target); // for the bowlers' faces
     shared.rim.value.set(s.rim).multiplyScalar(0.55);
     if (this.bloom) this.bloom.strength = s.bloom;
@@ -334,7 +334,8 @@ export class Stage {
   headOf(p, up = 1.08) { const q = p.ch.position; return this.project(q.x, p.h * up, q.z); }
 
   render() {
-    const r = this.r;
+    const r = this.r, sh = this.shift || 0;
+    if (sh) this.cam.setViewOffset(this.w, this.h, -sh * this.w, 0, this.w, this.h); else if (this.cam.view?.enabled) this.cam.clearViewOffset();
     if (this.q.mirror && this.lane3d) {
       const hide = []; for (const p of this.people.values()) for (const m of p.ch.meshes) if (m.userData.fur && m.visible) { m.visible = false; hide.push(m); }
       const lv = this.lane3d.lane.visible; this.lane3d.lane.visible = false;

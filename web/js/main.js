@@ -97,7 +97,7 @@ async function boot() {
   addEventListener('blur', () => { if (mode === 'play') pause(); });
   for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(e, touched, { passive: true, capture: true });
   let last = performance.now();
-  const loop = (now) => { const dt = Math.max(0.001, (now - last) / 1000); last = now; try { game.tick(dt); } catch (e) { console.error(e); } watchSpeed(dt); requestAnimationFrame(loop); };
+  const loop = (now) => { const dt = Math.max(0.001, (now - last) / 1000); last = now; if (stage) stage.shift = root.classList.contains('attract') && innerWidth > innerHeight ? 0.2 : 0; try { game.tick(dt); } catch (e) { console.error(e); } watchSpeed(dt); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
   attract(); showTitle();
   $('#loading').classList.add('gone'); setTimeout(() => $('#loading').remove(), 600);
@@ -150,7 +150,7 @@ function clearScreen() { app.replaceChildren(); redraw = null; }
 /** Shows a screen. back: what the back action does. */
 function screen(el, back, again, cls = '') {
   const old = document.activeElement?.dataset?.key;
-  app.replaceChildren(el); app.className = cls; redraw = again; showFlags(true); if (mode !== 'title') mode = 'menu';
+  app.replaceChildren(el); app.className = cls; redraw = again; showFlags(true); mode = back ? 'menu' : 'title';
   setHandler((a) => {
     if (a === 'menu' && back) { audio.sfx('click'); back(); return true; }
     if (['up', 'down', 'left', 'right'].includes(a)) {
@@ -178,7 +178,7 @@ function showTitle() {
     h('div', { class: 'logo', role: 'img', 'aria-label': 'Spare Me!' }, h('span', { class: 'logo-top' }, 'Spare'), h('span', { class: 'logo-bot' }, 'Me', h('i', { class: 'logo-pin' }))),
     h('p', { class: 'tagline' }, t('Bowling for animals who behave like people. Mostly.')),
     h('nav', { class: 'menu', 'aria-label': t('Main menu') },
-      btn([t('Solo'), h('small', {}, t('40 levels'))], showSolo, 'btn-primary btn-xl', { autofocus: true, 'data-key': 'solo' }),
+      btn([t('Solo'), h('small', {}, t('40 levels'))], enterSolo, 'btn-primary btn-xl', { autofocus: true, 'data-key': 'solo' }),
       btn([t('Quick game'), h('small', {}, t('1–4 bowlers'))], showQuick, 'btn-xl', { 'data-key': 'quick' }),
       btn([t('Cup night'), h('small', {}, t('3 matches'))], showCup, 'btn-xl', { 'data-key': 'cup' }),
       h('div', { class: 'menu-small' }, btn(t('Top 10'), showScores), btn(t('How to play'), () => showHelp()), btn(t('Settings'), () => showSettings()), btn(t('Demo'), demo), btn(t('Films'), showFilms), canExit(info.exitUrl) ? btn(framed ? t('Back to the arcade') : t('Exit'), () => exitGame(info.exitUrl)) : null)),
@@ -191,8 +191,8 @@ function showTitle() {
 function askName() {
   return new Promise((ok) => {
     let v = S().name; let done = false;
-    const go = (close) => { v = v.trim().slice(0, 20); if (!v) return; done = true; settings.set({ name: v }); close(); loadProfile(); ok(v); };
-    const m = modal({ onClose: () => done || ok(null) }, () => ({ title: t('Who is bowling?'), body: [h('p', {}, t('Your name goes on the score sheet and the top list.')), h('input', { class: 'input', type: 'text', maxlength: 20, value: v, autofocus: true, autocomplete: 'off', 'aria-label': t('Name'), onInput: (e) => (v = e.target.value), onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(m.close); } } })], actions: [{ label: t('Lace up the shoes'), primary: true, onClick: go }] }));
+    const go = (close) => { v = v.trim().slice(0, 16); if (!v) return; done = true; settings.set({ name: v }); close(); loadProfile(); ok(v); };
+    const m = modal({ onClose: () => done || ok(null) }, () => ({ title: t('Who is bowling?'), body: [h('p', {}, t('Your name goes on the score sheet and the top list.')), h('input', { class: 'input', type: 'text', maxlength: 16, value: v, autofocus: true, autocomplete: 'off', 'aria-label': t('Name'), onInput: (e) => (v = e.target.value), onKeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(m.close); } } })], actions: [{ label: t('Lace up the shoes'), primary: true, onClick: go }] }));
   });
 }
 function chooseBowler(cur, done, taken = []) {
@@ -305,6 +305,11 @@ function helpModal() { let id = PAGES[1].id; const m = modal({ className: 'modal
 /* --- solo -------------------------------------------------------------------------- */
 
 let soloDiff = null;
+/** The first visit starts with the intro film. */
+async function enterSolo() {
+  if (S().films && stage && !S().seen.intro) { settings.set({ seen: { ...S().seen, intro: 1 } }); await film(() => films.intro()); mode = 'menu'; attract(); }
+  showSolo();
+}
 const soloStars = (d, id) => profile?.solo?.[d]?.[id]?.stars || 0;
 function showSolo() {
   soloDiff ||= S().lastSetup?.solo || info.defaults?.difficulty || 'normal';
@@ -388,7 +393,7 @@ function showResult(o) {
     const el = h('section', { class: `panel result ${o.good ? 'good' : 'bad'}` }, h('div', { class: 'hero' }, h('img', { src: poster(o.hero), alt: '' }), o.cup ? h('i', { class: 'trophy' }, '🏆') : null), h('div', { class: 'result-body' }, h('h1', {}, o.title),
       o.stars !== undefined ? h('div', { class: 'big-stars' }, [1, 2, 3].map((i) => h('i', { class: `star ${i <= o.stars ? 'on' : ''}`, style: { animationDelay: `${i * 0.25}s` } }))) : null,
       list ? h('ol', { class: 'final' }, list.map((p) => h('li', {}, h('img', { src: portrait(p.bowler, p === list[0] ? 'happy' : 'sad'), alt: '' }), h('span', {}, p.name), h('b', {}, p.scorer.total)))) : null,
-      v ? h('div', { class: 'score-box' }, h('span', {}, t('Points')), pts, v.rank > 0 && v.rank <= (info.topN || 10) ? h('em', {}, t('Number {n} on the top list!', { n: v.rank })) : null, v.record ? h('em', {}, t('Personal best!')) : null, v.levelUp ? h('em', {}, t('New rank: {title}', { title: t(TITLES[profile?.title] || '') })) : null) : null,
+      v ? h('div', { class: 'score-box' }, h('span', {}, t('Points')), pts, v.rank > 0 && v.rank <= (info.topN || 10) ? h('em', {}, t('Number {n} on the top list!', { n: v.rank })) : null, v.record ? h('em', {}, t('Personal best!')) : null, v.levelUp ? h('em', {}, t('You are now level {n}: {title}', { n: profile?.level ?? 1, title: t(TITLES[profile?.title] || '') })) : null) : null,
       h('div', { class: 'result-actions' }, o.next ? btn(t('Next level'), o.next, 'btn-primary', { autofocus: true }) : null, btn(t('Again'), o.again, o.next ? '' : 'btn-primary', { autofocus: !o.next }), btn(t('Back'), () => { goQuiet(); o.back(); }))));
     screen(el, () => { goQuiet(); o.back(); }, draw, 'on-result');
   };
@@ -417,7 +422,7 @@ let setTab = 'game';
 function showSettings() {
   const s = S(), put = (k) => (v) => settings.set({ [k]: v }), again = () => keepScroll(showSettings);
   const tabs = {
-    game: () => [h('label', { class: 'field' }, t('Name'), h('input', { class: 'input', type: 'text', maxlength: 20, value: s.name, onChange: (e) => { settings.set({ name: e.target.value.trim() }); loadProfile(); } })),
+    game: () => [h('label', { class: 'field' }, t('Name'), h('input', { class: 'input', type: 'text', maxlength: 16, value: s.name, onChange: (e) => { settings.set({ name: e.target.value.trim() }); loadProfile(); } })),
       h('h2', {}, t('Language')), segmented(Object.entries(LANGS).map(([value, label]) => ({ value, label })), lang(), (l) => { settings.set({ lang: l }); setLang(l); }),
       h('h2', {}, t('Aiming line')), segmented([{ value: 'auto', label: t('By difficulty') }, { value: 'full', label: t('Always full') }, { value: 'off', label: t('Off') }], s.guide, put('guide')),
       slider({ min: 0.5, max: 1.5, value: s.meterSpeed, label: t('Meter speed'), onInput: put('meterSpeed') }),

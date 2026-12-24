@@ -41,6 +41,9 @@ export class Game {
     }
     if (this.controls.phase !== 'off') { const g = this.controls.update(dt); this.view.standAt(this.controls.x); this.view.guide(g); } else this.view.guide(null);
     for (const w of [...this.waits]) if (w.cond(dt * fast)) { this.waits.splice(this.waits.indexOf(w), 1); w.ok(); }
+    // a close-up of the pins while aiming, where there is room for it
+    const cam = this.controls.phase !== 'off' && settings.get().pinCam && innerWidth > 900 && this.l, em = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    this.view.pinRect = cam ? { x: innerWidth - 19 * em, y: 56, w: 14.5 * em, h: 9 * em } : null; this.hud.cam(this.view.pinRect);
     this.view.update(dt * fast, gt);
     this.view.render();
     this.hud.follow();
@@ -236,7 +239,7 @@ export class Game {
       if (P.length > 1 || first) { this.hud.say(p.name, 'turn', 1100, sum ? t('Throw {n} of {m}', { n: sc.frame + 1, m: this.length }) : t('Frame {n} of {m}', { n: sc.frame + 1, m: this.length })); this.audio.sfx('turn'); }
       if (first && P.length > 1 && P[1]?.cpu && this.o.mode !== 'demo') { const w = P[1]; setTimeout(() => this.playing && this.o === o && this.speak('line', w), 1300); }
       first = false;
-      if (sab) { this.view.view('follow', { cut: true }); this.hud.say(t(SABOTAGES[sab].name), 'sab', 1500); this.audio.sfx('sabotage'); await this.sabTour(); this.speak('sabotage'); this.cut = true; }
+      if (sab) { this.view.view('follow', { cut: true }); this.hud.say(t(SABOTAGES[sab].name), 'sabo', 1500); this.audio.sfx('sabotage'); await this.sabTour(); this.speak('sabotage'); this.cut = true; }
       const throws = sum ? Math.min(5, this.length / 2 - (sc.frame % (this.length / 2))) : 99;
       for (let k = 0; k < throws; k++) {
         const r = await this.throwOnce();
@@ -302,7 +305,7 @@ export class Game {
     for (let k = 1; k < P.length; k++) { const x = P[(i + k) % P.length]; if (!x.scorer.over) { q = x; break; } }
     if (!q || q.sabotage) return;
     const list = SAB_LIST.map((s) => [this.rand(), s]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
-    if (p.cpu) { q.sabotage = list[0].id; this.hud.say(t(list[0].name), 'sab', 1500, t('for {name}', { name: q.name })); await this.wait(1.4); return; }
+    if (p.cpu) { q.sabotage = list[0].id; this.hud.say(t(list[0].name), 'sabo', 1500, t('for {name}', { name: q.name })); await this.wait(1.4); return; }
     let chosen; this.chooseSabotage(list, q).then((id) => (chosen = id || null));
     await this.until(() => chosen !== undefined);
     q.sabotage = chosen;

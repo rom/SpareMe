@@ -155,7 +155,7 @@ const haunted = {
 const palace = {
   lane: { style: 'marble', c1: '#f3ead8', c2: '#8a1c34', mark: '#c9962c', gloss: 1, blur: 1.0 }, capColor: '#c9962c', bar: '#c9962c', cap: 'gold', gutter: { kind: 'metal', c1: '#d9a83a', c2: '#b8862a', k: [0.235, 1.5], metal: 1, rough: 0.25 },
   env: { sky: 0xb09a78, ground: 0x5a2a2a, panels: [[0, 8, -4, 6, 14, 0xffe6b0, 4], [-8, 4, -4, 2, 12, 0xfff0d0, 3], [8, 4, -4, 2, 12, 0xfff0d0, 3]] }, envK: 0.9,
-  sun: { c: '#fff0d0', k: 2.2, p: [3, 9, 4] }, rim: '#ffd98a', fog: ['#3a2018', 0.009], bloom: 0.35,
+  sun: { c: '#fff0d0', k: 2.2, p: [3, 9, 4] }, spotK: 2.2, rim: '#ffd98a', fog: ['#3a2018', 0.009], bloom: 0.35,
   lights: [['#ffd08a', 30, 0, 4.2, -3, 12], ['#ffd08a', 30, 0, 4.2, -11, 12]],
   build(k, v) {
     const marble = surface('tile', { c1: '#efe6d4', c2: '#d9c7a8', k: [0.9, 0.9], rough: 0.14 }), white = surface('plain', { c1: '#f6f0e4', rough: 0.35 }), gold = paint({ metalness: 1, roughness: 0.22 }), red = surface('damask', { c1: '#6a1026', c2: '#93203a', k: [0.6, 0.85], rough: 0.7 }), carpet = surface('cloth', { c1: '#a3142e', c2: '#7f0f24', rough: 0.95 }), cr = paint({ roughness: 0.03, metalness: 0.1 }), G = '#ffcf5a';
