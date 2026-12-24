@@ -1,5 +1,5 @@
-// Command spareme serves the SpareMe web game: pool and snooker
-// against the computer, in a browser.
+// Command spareme serves "Spare Me!", a bowling game for the browser in
+// which the animals bowl and the pins have opinions.
 package main
 
 import (

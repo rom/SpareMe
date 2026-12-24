@@ -20,7 +20,7 @@ func TestDefaultsValid(t *testing.T) {
 func TestPrecedence(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "c.json")
-	body := "{\n  // comment lines are allowed\n  \"port\": 7000,\n  \"defaultDifficulty\": \"hard\",\n  \"matchTtl\": \"45m\",\n  \"maxMatches\": 50\n}\n"
+	body := "{\n  // comment lines are allowed\n  \"port\": 7000,\n  \"defaultDifficulty\": \"hard\",\n  \"gameTtl\": \"45m\",\n  \"maxGames\": 50\n}\n"
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -28,8 +28,8 @@ func TestPrecedence(t *testing.T) {
 		if k == "SPAREME_PORT" {
 			return "7100", true
 		}
-		if k == "SPAREME_DEFAULT_VENUE" {
-			return "vegas", true
+		if k == "SPAREME_DEFAULT_ALLEY" {
+			return "sushi", true
 		}
 		return "", false
 	}
@@ -43,10 +43,10 @@ func TestPrecedence(t *testing.T) {
 	if c.Port != 7200 {
 		t.Errorf("flag should win: port %d", c.Port)
 	}
-	if c.DefaultVenue != "vegas" {
-		t.Errorf("env should apply: venue %q", c.DefaultVenue)
+	if c.DefaultAlley != "sushi" {
+		t.Errorf("env should apply: alley %q", c.DefaultAlley)
 	}
-	if c.DefaultDifficulty != "hard" || c.MaxMatches != 50 || c.MatchTTL.Duration != 45*time.Minute {
+	if c.DefaultDifficulty != "hard" || c.MaxGames != 50 || c.GameTTL.Duration != 45*time.Minute {
 		t.Errorf("file values not applied: %+v", c)
 	}
 	if c.TopN != 10 {
@@ -67,9 +67,9 @@ func TestValidation(t *testing.T) {
 		{"-port", "0"},
 		{"-port", "70000"},
 		{"-default-difficulty", "godlike"},
-		{"-default-venue", "moon"},
+		{"-default-alley", "garage"},
 		{"-default-rules", "croquet"},
-		{"-default-race-to", "10"},
+		{"-default-length", "21"},
 		{"-default-theme", "plaid"},
 		{"-http-redirect-port", "8080"},
 		{"-trusted-proxies", "not-a-cidr"},
@@ -82,10 +82,10 @@ func TestValidation(t *testing.T) {
 }
 
 func TestEnvName(t *testing.T) {
-	if got := EnvName("maxMatchesPerIp"); got != "SPAREME_MAX_MATCHES_PER_IP" {
+	if got := EnvName("maxGamesPerIp"); got != "SPAREME_MAX_GAMES_PER_IP" {
 		t.Errorf("EnvName = %q", got)
 	}
-	if got := kebab("maxMatchesPerIp"); got != "max-matches-per-ip" {
+	if got := kebab("maxGamesPerIp"); got != "max-games-per-ip" {
 		t.Errorf("kebab = %q", got)
 	}
 }

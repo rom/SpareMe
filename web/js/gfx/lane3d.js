@@ -54,6 +54,7 @@ export function mirrored(mat, mirror, { gloss = 0.6, blur = 1.5 } = {}) {
       .replace('#include <opaque_fragment>', `if (uGloss.z > .5 && vW.y < .01) { vec2 uv = vM.xy / vM.w; vec3 vn = (vec4(normal, 0.) * viewMatrix).xyz; uv += vn.xz * .06; float ndv = saturate(dot(normalize(vViewPosition), normal)); float f = .05 + .95 * pow(1. - ndv, 4.);
         float lod = uGloss.y * (1.2 - oil * .9); vec3 rf = vec3(0.); vec2 px = exp2(lod) / vec2(textureSize(tMirror, 0));
         rf += textureLod(tMirror, uv, lod).rgb * .4 + textureLod(tMirror, uv + px * vec2(0., 1.3), lod).rgb * .2 + textureLod(tMirror, uv - px * vec2(0., 1.3), lod).rgb * .2 + textureLod(tMirror, uv + px * vec2(1.3, 0.), lod).rgb * .1 + textureLod(tMirror, uv - px * vec2(1.3, 0.), lod).rgb * .1;
+        rf = clamp(rf, vec3(0.), vec3(5.)); if (!(rf.x + rf.y + rf.z >= 0.)) rf = vec3(0.);
         outgoingLight = mix(outgoingLight, rf, saturate(f * uGloss.x * (1. + oil * .5))); }\n#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => key + '+mirror';

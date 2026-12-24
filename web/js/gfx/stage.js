@@ -12,6 +12,7 @@ import { shared } from './materials.js';
 import { Lane3D, Mirror, mirrored } from './lane3d.js';
 import { PinSet } from './pins.js';
 import { makeBall, Obstacle, Cat, Crowd, Particles } from './props.js';
+import { feel, react } from './moods.js';
 import { Character } from './character.js';
 import { Animator, MOODS, RELEASE, APPROACH, walkAt } from './anim.js';
 
@@ -106,7 +107,7 @@ export class Stage {
     g.add(sun, sun.target); this.state.sun = sun;
     const hemi = new T.HemisphereLight(s.env.sky, s.env.ground, 0.5); g.add(hemi);
     for (const [c, i, x, y, z, d] of s.lights) { const l = new T.PointLight(c, i, d, 1.6); l.position.set(x, y, z); g.add(l); }
-    const sp = new T.SpotLight('#fff1d6', 15, 7, 0.95, 0.7, 1.4); sp.position.set(0, 1.5, -17.66); sp.target.position.set(0, 0.1, -18.7); g.add(sp, sp.target);
+    const sp = new T.SpotLight('#fff1d6', 15, 7, 0.95, 0.7, 1.4); sp.intensity = s.spotK ?? 15; sp.position.set(0, 1.5, -17.66); sp.target.position.set(0, 0.1, -18.7); g.add(sp, sp.target);
     const key = (this.key = new T.SpotLight('#fff3e0', 10, 9, 0.42, 0.8, 1.3)); key.position.set(1.5, 3.2, -3.4); key.target.position.set(-0.6, 0.9, 1.4); g.add(key, key.target); // for the bowlers' faces
     shared.rim.value.set(s.rim).multiplyScalar(0.55);
     if (this.bloom) this.bloom.strength = s.bloom;
@@ -146,6 +147,7 @@ export class Stage {
     this.lane3d.setup(l.setup, bumpers);
     for (const o of this.obs) o.g.removeFromParent();
     this.obs = l.sim.obstacles.map((d) => { const o = d.type === 'cat' ? new Cat() : new Obstacle(d, this.venue); if (d.type === 'cat') this.scene.add(o.g); else { this.scene.add(o.g); o.g.traverse((m) => { if (m.isMesh && !m.material.isShaderMaterial) m.castShadow = true; }); } return o; });
+    const q = l.setup.zones[0] || l.setup.obstacles[0]; this.sabAt = l.setup.insets ? -10 : q ? q.z : -9;
     this.rackPins(skin);
     this.snap = l.sim.snapshot();
     this.place(this.snap);
@@ -189,6 +191,14 @@ export class Stage {
     this.phase = 'hold'; this.actor.an.play('hold', { fade: 0 }); this.inHand = true; this.standAt(this.standX || 0);
   }
   standAt(x) { this.standX = x; }
+  phaseHold() { if (this.phase !== 'hold') { this.phase = 'hold'; this.actor.an.play('hold', { fade: 0.3 }); } }
+  releaseReached() { return this.phase !== 'throw' || (this.throwT || 0) >= RELEASE; }
+  guide(path) { this.lane3d?.aim(path, path ? 1 : 0); }
+  showOil(v) { this.oilWant = v; }
+  crowdMood(k, s) { this.crowd?.mood(k, s); }
+  pinList() { return this.pins.list; }
+  pinSpot(i) { const p = this.pins.list[i]; return p && p.g.visible ? this.project(p.g.position.x, p.g.position.y + PINS[this.pinType].profile.at(-1)[0] + 0.08, p.g.position.z) : null; }
+  speechSpot(name) { const p = this.people.get(name); return p?.ch.visible ? this.headOf(p, 1.06) : null; }
   throwNow() { this.phase = 'throw'; this.at = 0; this.actor.an.play('throw', { fade: 0.12 }); }
   /** Joy or grief for the bowler. */
   emote(clip) { const p = this.actor; if (!p) return; p.an.play(clip, { fade: 0.25 }); this.phase = 'emote'; this.at = 0; }
@@ -197,6 +207,7 @@ export class Stage {
   // --- the pinsetter ------------------------------------------------------------------
   /** Clears the deck; swap() is called when the fallen pins are gone. up: indices that stay */
   sweep(up, swap, fresh, speed = 1) { return new Promise((done) => { this.sweepT = 0; this.sw = { up: new Set(up), swap, fresh, speed, done, swapped: false }; }); }
+  stopSweep() { this.sweepT = -1; if (this.lane3d) { this.lane3d.sweep.position.set(0, 1.5, -17.75); this.lane3d.setter.position.y = 1.6; } }
   updateSweep(dt) {
     const w = this.sw, L = this.lane3d; if (this.sweepT < 0) return;
     const t = (this.sweepT += dt * w.speed), hold = !w.fresh && w.up.size > 0;
@@ -215,23 +226,9 @@ export class Stage {
   }
 
   // --- pins' feelings --------------------------------------------------------------------
-  feel(kind, o = {}) {
-    for (const p of this.pins.list) {
-      const s = this.l.sim.pins[p.i]; if (!s || s.gone) continue;
-      const up = this.l.sim.isUp(s), sleepy = p.d.special === 'friend';
-      if (kind === 'calm') { if (up && !sleepy) p.act('calm', 'rest'); }
-      if (kind === 'aim') { if (up && !sleepy) p.act(Math.random() < 0.3 ? 'nervous' : 'calm', Math.random() < 0.2 ? 'hips' : 'rest'); }
-      if (kind === 'coming') { if (up) p.act(sleepy ? 'asleep' : 'nervous', 'rest'); }
-      if (kind === 'near') { if (up && !p.linked) p.act(sleepy ? 'asleep' : Math.random() < 0.5 ? 'scream' : 'scared', sleepy ? 'rest' : Math.random() < 0.35 ? 'cover' : 'up'); else if (up) p.act('scared', 'rest'); }
-      if (kind === 'laugh') { if (up) { p.act('laugh', Math.random() < 0.5 ? 'point' : 'hips', 2.6); p.hop(); } }
-      if (kind === 'after') { if (up) { const last = o.left === 1; p.act(sleepy ? 'asleep' : last ? 'smug' : Math.random() < 0.5 ? 'happy' : 'calm', last ? 'hips' : Math.random() < 0.3 ? 'wave' : 'rest', last ? 9 : 2.5); if (last) this.smug = p; } }
-    }
-  }
+  feel(kind, o) { this.smug = feel(this.pins.list, this.l.sim, kind, o) || this.smug; }
   pinEvent(e) {
-    const P = this.pins.list;
-    if (e.type === 'antic') { const p = P[e.pin]; if (!p) return; if (e.kind === 'run') p.act('scream', 'run', 0.8); if (e.kind === 'duck') p.act('scared', 'cover', 0.6); if (e.kind === 'faint') p.act('faint', 'rest', 9); }
-    if (e.type === 'ballpin') { const p = P[e.pin]; if (p) { p.act('dizzy', 'rest', 9); p.hop(-2); } }
-    if (e.type === 'pinpin') for (const i of [e.a, e.b]) if (P[i] && P[i].mood !== 'dizzy' && P[i].mood !== 'faint') P[i].act(Math.random() < 0.6 ? 'scream' : 'dizzy', 'up', 9);
+    react(this.pins.list, e);
     if (e.type === 'obstacle') this.obs[e.ob]?.hit();
     const x = this.parts;
     if (e.type === 'impact') { x.burst(e.x, 0.15, e.z + 0.08, 26 * (0.4 + e.power), { speed: 4 * (0.4 + e.power), life: 0.45, size: 0.035 }); x.burst(e.x, 0.12, e.z + 0.08, 9, { speed: 1.2, life: 0.7, size: 0.09, kind: 3, colors: ['#ffffff'] }); this.kick(0.05 + 0.09 * e.power); }
@@ -267,6 +264,8 @@ export class Stage {
       case 'celebrate': p.set(ax + 0.95 * this.vr + Math.sin(mt * 0.4) * 0.2, h * 0.62, az - (tall ? 3.6 : 3.0)); t.set(ax, h * 0.56, az); fov = tall ? 42 : 36; break;
       case 'face': p.set(ax + 0.35 * this.vr, h * 0.86, az - 1.5); t.set(ax, h * 0.78, az); fov = 34; break;
       case 'bench': { const q = this.bench?.[0]?.ch.position || V[7].set(-1.7, 0, 1), H = this.bench?.[0]?.h || 1.5; p.set(q.x + 1.5, H * 0.75, q.z + 1.7); t.set(q.x, H * 0.62, q.z); fov = tall ? 48 : 36; break; }
+      case 'tour': { const u = sm(0, 2.4, mt); p.set(0.5 - 0.3 * u, 1.5 - 0.5 * u, -2 - 11.5 * u); t.set(0, 0.1, -9 - 9.5 * u); fov = tall ? 58 : 44; break; }
+      case 'sab': { const o = this.sabAt ?? -11; p.set(0.9 * this.vr, 0.85, o + 2.4); t.set(0, 0.05, o); fov = tall ? 56 : 42; break; }
       case 'crowd': p.set(-this.vr * 0.4, 1.35, -5 - mt * 0.4); t.set(this.vr * 3.6, 1.1, -8 - mt * 0.3); fov = tall ? 60 : 44; break;
       case 'orbit': { const a2 = Math.sin(t0(this) * 0.12) * 0.55; p.set(Math.sin(a2) * 5.2 + 0.4, 1.7 + 0.35 * Math.sin(t0(this) * 0.17), Math.cos(a2) * 5.6); t.set(-0.1, 0.85, -3.5); fov = tall ? 58 : 44; break; }
       case 'film': if (this.film) { fov = this.film(mt, p, t) || 38; if (tall) fov *= 1.35; } break;
@@ -282,6 +281,7 @@ export class Stage {
     const s = this.state, sim = this.l?.sim;
     if (sim) s.tilt = sim.surface.tiltAt(sim.time);
     s.look = this.ball?.position; s.calm = this.calm;
+    if (this.lane3d) { this.oilNow = damp(this.oilNow || 0, this.oilWant || 0, 5, dt); this.lane3d.showOil(this.oilNow); }
     for (const f of this.anims || []) f(shared.time.value, gt, s);
     // the bowler and the ball
     const a = this.actor;
@@ -292,7 +292,7 @@ export class Stage {
       if (this.phase === 'throw') { this.throwT = this.at; if (this.at > RELEASE + 0.75) { this.phase = 'watch'; a.an.play('watch', { fade: 0.5 }); } }
       if (hold) this.throwT = 0;
       const wx = this.standX - (a.ch.meta.arm || 0.24);
-      if (!this.freeActor) { a.ch.position.set(hold ? damp(a.ch.position.x, wx, 9, dt) : wx, 0, z); if (hold && Math.abs(a.ch.position.x - wx) > 1.2) a.ch.position.x = wx; const turn = this.phase === 'emote' ? sm(0, 0.35, this.at) : 0; a.ch.rotation.y = Math.PI * (1 - turn) + turn * 0.25; }
+      if (!this.freeActor) { a.ch.position.set(hold ? damp(a.ch.position.x, wx, 9, dt) : wx, 0, z); if (hold && Math.abs(a.ch.position.x - wx) > 1.2) a.ch.position.x = wx; a.ch.rotation.y = Math.PI + (this.phase === 'emote' ? 0.18 * this.vr * sm(0, 0.4, this.at) : 0); }
     }
     for (const p of this.people.values()) if (p.ch.visible) {
       if (p !== a && this.ball && !p.free) { V[0].copy(this.ball.position).sub(p.ch.position); const yaw = Math.atan2(V[0].x, V[0].z) - p.ch.rotation.y; p.an.look = { x: Math.max(-1, Math.min(1, Math.atan2(Math.sin(yaw), Math.cos(yaw)))), y: 0 }; }

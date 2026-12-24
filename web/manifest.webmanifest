@@ -1,0 +1,1 @@
+{ "name": "Spare Me!", "short_name": "Spare Me!", "description": "Bowling for animals who behave like people. Mostly.", "start_url": ".", "display": "fullscreen", "orientation": "any", "background_color": "#2a1038", "theme_color": "#2a1038", "categories": ["games", "sports"], "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

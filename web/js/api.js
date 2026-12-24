@@ -1,4 +1,4 @@
-// JSON API client for the SpareMe server.
+// JSON API client for the Spare Me! server.
 
 import { t, N_ } from './i18n.js';
 
@@ -12,7 +12,7 @@ async function call(method, path, body) {
   try {
     res = await fetch(path, opts);
   } catch {
-    throw new Error(N_('The club cannot be reached. Check your connection.'));
+    throw new Error(N_('The bowling hall does not answer. Check your connection.'));
   }
   let data = null;
   try { data = await res.json(); } catch { /* empty */ }
@@ -31,16 +31,19 @@ export function errorText(e) {
   const s = t(text.replace(/\d+/, '{n}'), { n });
   return s === text ? e.message : s;
 }
+// what the server may answer
+N_('level {n} is still locked'); N_('that was too fast to be true'); N_('all lanes are taken, please try again later'); N_('this game has ended or expired');
+N_('please enter a name'); N_('the name may have at most {n} characters'); N_('the name may only contain letters, digits, spaces and - _ . \''); N_('slow down');
 
 export const api = {
   info: () => call('GET', 'api/info'),
-  scores: (difficulty = 'all', limit) => call('GET', `api/scores?difficulty=${encodeURIComponent(difficulty)}${limit ? `&limit=${limit}` : ''}`),
+  scores: (difficulty = 'all') => call('GET', `api/scores?difficulty=${encodeURIComponent(difficulty)}`),
   profile: (name) => call('GET', `api/profile?name=${encodeURIComponent(name)}`),
-  /** setup: { name, rules, venue, difficulty, raceTo, opponent, tour } */
-  create: (setup) => call('POST', 'api/matches', setup),
-  frame: (id, report) => call('POST', `api/matches/${id}/frames`, report),
-  quit: (id) => call('POST', `api/matches/${id}/quit`, {}),
-  // The arcade launcher watches POSTs to /api/scores to know a round ended;
-  // "score" is informational (the server uses its own).
-  submit: (match, name, score) => call('POST', 'api/scores', { match, name, score }),
+  /** setup: { name, mode, rules, difficulty, alley, length, level, bowler, rivals } */
+  create: (setup) => call('POST', 'api/games', setup),
+  /** report: { rounds, won, rival } or { throws, pins, done } */
+  finish: (id, report) => call('POST', `api/games/${id}/finish`, report),
+  // The arcade launcher watches POSTs to /api/scores to know that a round
+  // ended; score and difficulty are informational (the server uses its own).
+  submit: (game, name, score, difficulty) => call('POST', 'api/scores', { game, name, score, difficulty }),
 };

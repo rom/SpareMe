@@ -10,7 +10,7 @@
 # default: no_new_privs, Landlock, seccomp, no capabilities). Each layer still
 # holds if the other one is switched off or bypassed.
 [Unit]
-Description=SpareMe - pool and snooker (web game server)
+Description=Spare Me! - animal bowling (web game server)
 Documentation=file:///usr/local/share/doc/spareme/USAGE.md file:///usr/local/share/doc/spareme/SECURITY.md
 After=network-online.target
 Wants=network-online.target

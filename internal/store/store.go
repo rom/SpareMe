@@ -5,8 +5,10 @@ package store
 import (
 	"encoding/json"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -20,29 +22,53 @@ type Entry struct {
 	Score      int64     `json:"score"`
 	Date       time.Time `json:"date"`
 	Difficulty string    `json:"difficulty"`
-	Rules      string    `json:"rules"`
-	Venue      string    `json:"venue"`
-	Opponent   string    `json:"opponent"`
-	Result     string    `json:"result"` // "won" or "lost"
-	Frames     string    `json:"frames"` // e.g. "3-1" (player first)
-	BestBreak  int       `json:"bestBreak"`
-	Tour       int       `json:"tour,omitempty"` // tour level, 0 = quick match
-	Level      int       `json:"level"`          // player level at the time
+	Mode       string    `json:"mode"` // quick, solo or cup
+	Rules      string    `json:"rules,omitempty"`
+	Alley      string    `json:"alley,omitempty"`
+	Bowler     string    `json:"bowler"`
+	Total      int       `json:"total,omitempty"` // on the score sheet
+	Stars      int       `json:"stars,omitempty"` // solo: stars collected
+	Won        bool      `json:"won,omitempty"`
+	Level      int       `json:"level"` // player level at the time
+}
+
+// Best is the best result on one solo level.
+type Best struct {
+	Stars  int   `json:"stars"`
+	Points int64 `json:"points"`
 }
 
 // Profile is what is remembered about a player name.
 type Profile struct {
-	Name         string         `json:"name"`
-	XP           int64          `json:"xp"`
-	Matches      int            `json:"matches"`
-	MatchesWon   int            `json:"matchesWon"`
-	FramesPlayed int            `json:"framesPlayed"`
-	FramesWon    int            `json:"framesWon"`
-	BallsPotted  int            `json:"ballsPotted"`
-	BestBreak    int            `json:"bestBreak"`
-	BestScore    int64          `json:"bestScore"`
-	Tour         map[string]int `json:"tour,omitempty"` // highest tour level cleared per difficulty
-	Seen         time.Time      `json:"seen"`
+	Name      string                  `json:"name"`
+	XP        int64                   `json:"xp"`
+	Games     int                     `json:"games"`
+	Wins      int                     `json:"wins"`
+	Cups      int                     `json:"cups"`
+	Strikes   int                     `json:"strikes"`
+	BestScore int64                   `json:"bestScore"`
+	Best      map[string]int          `json:"best,omitempty"` // best total per rule set and length
+	Solo      map[string]map[int]Best `json:"solo,omitempty"` // per difficulty and level
+	Seen      time.Time               `json:"seen"`
+}
+
+func (p *Profile) clone() Profile {
+	c := *p
+	c.Best = maps.Clone(p.Best)
+	c.Solo = map[string]map[int]Best{}
+	for k, v := range p.Solo {
+		c.Solo[k] = maps.Clone(v)
+	}
+	return c
+}
+
+// SoloTotal is the sum of stars and points of all solo levels of a difficulty.
+func (p *Profile) SoloTotal(difficulty string) (stars int, points int64) {
+	for _, b := range p.Solo[difficulty] {
+		stars += b.Stars
+		points += b.Points
+	}
+	return stars, points
 }
 
 // Level returns the player level for an XP total: level L needs
@@ -60,7 +86,7 @@ func LevelXP(l int) int64 { return 50 * int64(l) * int64(l-1) }
 
 // Title is the rank name of a level.
 func Title(l int) string {
-	titles := []string{"Rack Boy", "Rookie", "Chalker", "Regular", "Hustler", "Shark", "Cue Artist", "Pro", "Champion", "Legend", "Grand Master"}
+	titles := []string{"Gutter Gosling", "Shoe Renter", "Lane Pup", "Pin Tickler", "Regular", "Spare Collector", "Hook Artist", "Strike Beast", "Lane Legend", "Kingpin"}
 	i := (l - 1) / 3
 	if i >= len(titles) {
 		i = len(titles) - 1
@@ -184,6 +210,9 @@ func CleanName(name string) (string, error) {
 func (s *Store) Add(e Entry) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if e.Mode == "solo" { // one row per player, with the sum of the levels
+		s.scores[e.Difficulty] = slices.DeleteFunc(s.scores[e.Difficulty], func(x Entry) bool { return x.Mode == "solo" && Key(x.Name) == Key(e.Name) })
+	}
 	s.scores[e.Difficulty] = append(s.scores[e.Difficulty], e)
 	s.sortTrim(e.Difficulty)
 	rank := 0
@@ -237,12 +266,7 @@ func (s *Store) Profile(name string) Profile {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if p, ok := s.profiles[Key(name)]; ok {
-		c := *p
-		c.Tour = map[string]int{}
-		for k, v := range p.Tour {
-			c.Tour[k] = v
-		}
-		return c
+		return p.clone()
 	}
 	return Profile{Name: name}
 }
@@ -256,8 +280,11 @@ func (s *Store) Update(name string, fn func(p *Profile)) (Profile, error) {
 		p = &Profile{Name: name}
 		s.profiles[Key(name)] = p
 	}
-	if p.Tour == nil {
-		p.Tour = map[string]int{}
+	if p.Best == nil {
+		p.Best = map[string]int{}
+	}
+	if p.Solo == nil {
+		p.Solo = map[string]map[int]Best{}
 	}
 	fn(p)
 	p.Seen = time.Now().UTC()
@@ -277,10 +304,5 @@ func (s *Store) Update(name string, fn func(p *Profile)) (Profile, error) {
 		all = append(all, x)
 	}
 	sort.Slice(all, func(i, j int) bool { return all[i].XP > all[j].XP })
-	c := *p
-	c.Tour = map[string]int{}
-	for k, v := range p.Tour {
-		c.Tour[k] = v
-	}
-	return c, writeJSON(filepath.Join(s.dir, "profiles.json"), all)
+	return p.clone(), writeJSON(filepath.Join(s.dir, "profiles.json"), all)
 }

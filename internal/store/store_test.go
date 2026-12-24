@@ -15,7 +15,7 @@ func TestLevels(t *testing.T) {
 			t.Errorf("Level(%d) = %d, want %d", c.xp, got, c.want)
 		}
 	}
-	if Title(1) != "Rack Boy" || Title(1000) != "Grand Master" {
+	if Title(1) != "Gutter Gosling" || Title(1000) != "Kingpin" {
 		t.Error("titles")
 	}
 }
@@ -78,9 +78,9 @@ func TestProfiles(t *testing.T) {
 
 func TestProfileCopyIsolated(t *testing.T) {
 	s, _ := Open(t.TempDir(), 10, 10)
-	p, _ := s.Update("Ada", func(p *Profile) { p.Tour["hard"] = 2 })
-	p.Tour["hard"] = 7
-	if got := s.Profile("Ada").Tour["hard"]; got != 2 {
+	p, _ := s.Update("Ada", func(p *Profile) { p.Best["x"] = 2 })
+	p.Best["x"] = 7
+	if got := s.Profile("Ada").Best["x"]; got != 2 {
 		t.Fatalf("profile map shared with caller: %d", got)
 	}
 }

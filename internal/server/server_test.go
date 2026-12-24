@@ -2,17 +2,20 @@ package server
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
 	"time"
 
 	"github.com/rom/spareme/internal/config"
+	"github.com/rom/spareme/internal/game"
 	"github.com/rom/spareme/internal/store"
 )
 
@@ -31,227 +34,256 @@ func newTestServer(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatal(err)
 	}
-	static := fstest.MapFS{"index.html": {Data: []byte("<!DOCTYPE html><title>t</title>")}, "js/main.js": {Data: []byte("1")}}
+	static := fstest.MapFS{"index.html": {Data: []byte("<!DOCTYPE html><title>t</title>")}, "js/main.js": {Data: []byte("1")}, "models/a.bin": {Data: bytes.Repeat([]byte("pin"), 1000)}}
 	s, err := New(cfg, static, st, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := &testEnv{srv: s, now: time.Now()}
-	s.now = func() time.Time { return env.now }
-	env.ts = httptest.NewServer(s.Handler())
-	t.Cleanup(env.ts.Close)
-	return env
+	e := &testEnv{srv: s, now: time.Now()}
+	s.now = func() time.Time { return e.now }
+	s.games.now = s.now
+	e.ts = httptest.NewServer(s.Handler())
+	t.Cleanup(e.ts.Close)
+	return e
 }
 
-func (e *testEnv) post(t *testing.T, path string, body any) (int, map[string]any) {
+func (e *testEnv) do(t *testing.T, method, path string, body any, head map[string]string) (*http.Response, map[string]any) {
 	t.Helper()
 	b, _ := json.Marshal(body)
-	req, _ := http.NewRequest("POST", e.ts.URL+path, bytes.NewReader(b))
-	req.Header.Set("Content-Type", "application/json")
+	req, _ := http.NewRequest(method, e.ts.URL+path, bytes.NewReader(b))
+	if method == "POST" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	for k, v := range head {
+		req.Header.Set(k, v)
+	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
 	var out map[string]any
-	_ = json.NewDecoder(res.Body).Decode(&out)
+	if strings.HasPrefix(res.Header.Get("Content-Type"), "application/json") {
+		_ = json.NewDecoder(res.Body).Decode(&out)
+	}
+	return res, out
+}
+
+func (e *testEnv) post(t *testing.T, path string, body any) (int, map[string]any) {
+	t.Helper()
+	res, out := e.do(t, "POST", path, body, nil)
 	return res.StatusCode, out
 }
 
-func (e *testEnv) get(t *testing.T, path string) (int, map[string]any, http.Header) {
+func (e *testEnv) get(t *testing.T, path string) (int, map[string]any) {
 	t.Helper()
-	res, err := http.Get(e.ts.URL + path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer res.Body.Close()
-	var out map[string]any
-	_ = json.NewDecoder(res.Body).Decode(&out)
-	return res.StatusCode, out, res.Header
+	res, out := e.do(t, "GET", path, nil, nil)
+	return res.StatusCode, out
 }
 
 func TestHealthAndHeaders(t *testing.T) {
 	e := newTestServer(t)
-	res, err := http.Get(e.ts.URL + "/healthz")
-	if err != nil || res.StatusCode != 200 {
-		t.Fatal(err, res)
+	if code, _ := e.get(t, "/healthz"); code != 200 {
+		t.Fatal(code)
 	}
-	res, _ = http.Get(e.ts.URL + "/")
+	res, _ := e.do(t, "GET", "/", nil, nil)
 	csp := res.Header.Get("Content-Security-Policy")
-	if !strings.Contains(csp, "script-src 'self'") || !strings.Contains(csp, "frame-ancestors 'self'") {
-		t.Errorf("csp %q", csp)
+	for _, want := range []string{"script-src 'self' 'wasm-unsafe-eval';", "frame-ancestors 'self'", "object-src 'none'"} {
+		if !strings.Contains(csp, want) {
+			t.Errorf("csp %q lacks %q", csp, want)
+		}
 	}
-	if res.Header.Get("X-Content-Type-Options") != "nosniff" {
-		t.Error("nosniff missing")
+	if strings.Contains(csp, "unsafe-inline") || res.Header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Error("headers too weak")
 	}
-	if ct := res.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-		t.Errorf("index content type %q", ct)
+	for path, want := range map[string]string{"/": "text/html", "/js/main.js": "text/javascript", "/models/a.bin": "application/octet-stream"} {
+		if res, _ := e.do(t, "GET", path, nil, nil); !strings.HasPrefix(res.Header.Get("Content-Type"), want) {
+			t.Errorf("%s: %q", path, res.Header.Get("Content-Type"))
+		}
 	}
-	res, _ = http.Get(e.ts.URL + "/js/main.js")
-	if ct := res.Header.Get("Content-Type"); !strings.HasPrefix(ct, "text/javascript") {
-		t.Errorf("js content type %q", ct)
+	if code, _ := e.get(t, "/../../etc/passwd"); code != 404 {
+		t.Errorf("traversal: %d", code)
 	}
-	res, _ = http.Get(e.ts.URL + "/../../etc/passwd")
-	if res.StatusCode != 404 {
-		t.Errorf("traversal: %d", res.StatusCode)
-	}
-	req, _ := http.NewRequest("DELETE", e.ts.URL+"/", nil)
-	res, _ = http.DefaultClient.Do(req)
-	if res.StatusCode != 405 {
+	if res, _ := e.do(t, "DELETE", "/", nil, nil); res.StatusCode != 405 {
 		t.Errorf("DELETE: %d", res.StatusCode)
 	}
 }
 
-func TestInfo(t *testing.T) {
+func TestCompression(t *testing.T) {
 	e := newTestServer(t)
-	code, info, _ := e.get(t, "/api/info")
-	if code != 200 || info["title"] != "SpareMe" {
-		t.Fatalf("%d %v", code, info)
-	}
-	if n := len(info["rules"].([]any)); n != 6 {
-		t.Errorf("%d rule sets", n)
-	}
-	if n := len(info["difficulties"].([]any)); n != 6 {
-		t.Errorf("%d difficulties", n)
-	}
-}
-
-func setupBody(name string) map[string]any {
-	return map[string]any{"name": name, "rules": "8ball", "venue": "vegas", "difficulty": "hard", "raceTo": 2, "opponent": "lou"}
-}
-
-func TestMatchToTopList(t *testing.T) {
-	e := newTestServer(t)
-	code, m := e.post(t, "/api/matches", setupBody("Ada"))
-	if code != 200 {
-		t.Fatalf("create: %d %v", code, m)
-	}
-	id := m["id"].(string)
-	win := map[string]any{"winner": 0, "playerScore": 8, "cpuScore": 4, "pots": 7, "bestBreak": 5, "shots": 11, "durationMs": 200000}
-
-	// too early: the server clock says the frame took no time
-	code, out := e.post(t, "/api/matches/"+id+"/frames", win)
-	if code != http.StatusUnprocessableEntity {
-		t.Fatalf("instant frame accepted: %d %v", code, out)
-	}
-	// the score cannot be submitted before the end
-	if code, _ := e.post(t, "/api/scores", map[string]any{"match": id, "name": "Ada", "score": 1}); code != http.StatusConflict {
-		t.Errorf("early submit: %d", code)
-	}
-
-	e.now = e.now.Add(3 * time.Minute)
-	code, out = e.post(t, "/api/matches/"+id+"/frames", win)
-	if code != 200 || out["xp"].(float64) <= 0 || out["matchOver"] != false {
-		t.Fatalf("frame 1: %d %v", code, out)
-	}
-	xp1 := out["player"].(map[string]any)["xp"].(float64)
-	e.now = e.now.Add(3 * time.Minute)
-	code, out = e.post(t, "/api/matches/"+id+"/frames", win)
-	if code != 200 || out["matchOver"] != true || out["matchWon"] != true {
-		t.Fatalf("frame 2: %d %v", code, out)
-	}
-	if out["player"].(map[string]any)["xp"].(float64) <= xp1 {
-		t.Error("XP did not grow")
-	}
-	code, out = e.post(t, "/api/scores", map[string]any{"match": id, "name": "Ada", "score": 99999999})
-	if code != 200 || out["rank"].(float64) != 1 {
-		t.Fatalf("submit: %d %v", code, out)
-	}
-	entry := out["entry"].(map[string]any)
-	if entry["score"].(float64) >= 99999999 || entry["frames"] != "2-0" || entry["result"] != "won" {
-		t.Errorf("entry %v", entry)
-	}
-	if code, _ := e.post(t, "/api/scores", map[string]any{"match": id, "name": "Ada", "score": 1}); code != http.StatusConflict {
-		t.Errorf("double submit: %d", code)
-	}
-	_, top, _ := e.get(t, "/api/scores?difficulty=all")
-	if n := len(top["entries"].([]any)); n != 1 {
-		t.Errorf("top list has %d entries", n)
-	}
-	_, prof, _ := e.get(t, "/api/profile?name=ada")
-	if prof["matchesWon"].(float64) != 1 || prof["framesWon"].(float64) != 2 {
-		t.Errorf("profile %v", prof)
-	}
-}
-
-func TestTourLock(t *testing.T) {
-	e := newTestServer(t)
-	b := map[string]any{"name": "Bo", "rules": "9ball", "venue": "cellar", "difficulty": "easy", "raceTo": 2, "opponent": "vik", "tour": 2}
-	if code, _ := e.post(t, "/api/matches", b); code != http.StatusForbidden {
-		t.Fatalf("locked tour level started: %d", code)
-	}
-	b1 := map[string]any{"name": "Bo", "rules": "uk8ball", "venue": "pub", "difficulty": "easy", "raceTo": 2, "opponent": "reg", "tour": 1}
-	_, m := e.post(t, "/api/matches", b1)
-	id := m["id"].(string)
-	for i := 0; i < 2; i++ {
-		e.now = e.now.Add(time.Minute)
-		code, out := e.post(t, "/api/matches/"+id+"/frames", map[string]any{"winner": 0, "pots": 7, "shots": 9})
-		if code != 200 {
-			t.Fatalf("%d %v", code, out)
+	for range 2 {
+		req, _ := http.NewRequest("GET", e.ts.URL+"/models/a.bin", nil)
+		req.Header.Set("Accept-Encoding", "gzip")
+		res, err := http.DefaultTransport.RoundTrip(req)
+		if err != nil || res.Header.Get("Content-Encoding") != "gzip" {
+			t.Fatal(err, res.Header)
 		}
+		zr, err := gzip.NewReader(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b, _ := io.ReadAll(zr); len(b) != 3000 {
+			t.Errorf("%d bytes", len(b))
+		}
+		res.Body.Close()
 	}
-	if code, out := e.post(t, "/api/matches", b); code != 200 {
-		t.Fatalf("tour level 2 still locked: %d %v", code, out)
+	res, _ := e.do(t, "GET", "/models/a.bin", nil, nil)
+	if res2, _ := e.do(t, "GET", "/models/a.bin", nil, map[string]string{"If-None-Match": res.Header.Get("ETag")}); res2.StatusCode != 304 {
+		t.Errorf("etag: %d", res2.StatusCode)
 	}
 }
 
-func TestBadRequests(t *testing.T) {
+// The lists in the configuration mirror the catalogue.
+func TestConfigLists(t *testing.T) {
+	var r, a, d []string
+	for _, x := range game.Data.Rules {
+		r = append(r, x.ID)
+	}
+	for _, x := range game.Data.Alleys {
+		a = append(a, x.ID)
+	}
+	for _, x := range game.Data.Difficulties {
+		d = append(d, x.ID)
+	}
+	if !slices.Equal(r, config.Rules) || !slices.Equal(a, config.Alleys) || !slices.Equal(d, config.Difficulties) {
+		t.Errorf("config: %v %v %v", config.Rules, config.Alleys, config.Difficulties)
+	}
+}
+
+func quick(name string) map[string]any {
+	return map[string]any{"name": name, "mode": "quick", "rules": "cup", "alley": "ship", "difficulty": "hard", "bowler": "duck", "rivals": 1}
+}
+
+var perfect = map[string]any{"rounds": [][][2]int{{{10, 1}, {10, 1}, {10, 1}, {10, 1}, {10, 1}}}, "won": true}
+
+func TestGameToTopList(t *testing.T) {
 	e := newTestServer(t)
-	bad := setupBody("<script>")
-	if code, _ := e.post(t, "/api/matches", bad); code != 400 {
-		t.Errorf("bad name: %d", code)
+	code, g := e.post(t, "/api/games", quick("Ada"))
+	if code != 200 {
+		t.Fatal(code, g)
 	}
-	bad = setupBody("Ada")
-	bad["rules"] = "croquet"
-	if code, _ := e.post(t, "/api/matches", bad); code != 400 {
-		t.Errorf("bad rules: %d", code)
+	id := g["id"].(string)
+	if code, _ := e.post(t, "/api/scores", map[string]any{"game": id, "name": "Ada"}); code != 409 {
+		t.Errorf("submitted before the end: %d", code)
 	}
-	bad = setupBody("Ada")
-	bad["extra"] = 1
-	if code, _ := e.post(t, "/api/matches", bad); code != 400 {
-		t.Errorf("unknown field: %d", code)
+	if code, _ := e.post(t, "/api/games/"+id+"/finish", perfect); code != 422 {
+		t.Errorf("instant game: %d", code)
 	}
-	if code, _ := e.post(t, "/api/matches/0123456789abcdef0123456789abcdef/frames", map[string]any{"winner": 0}); code != 404 {
-		t.Errorf("unknown match: %d", code)
+	e.now = e.now.Add(time.Minute)
+	code, r := e.post(t, "/api/games/"+id+"/finish", perfect)
+	if code != 200 {
+		t.Fatal(code, r)
 	}
-	// cross-site POST
-	b, _ := json.Marshal(setupBody("Ada"))
-	req, _ := http.NewRequest("POST", e.ts.URL+"/api/matches", bytes.NewReader(b))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Origin", "https://evil.example")
-	res, _ := http.DefaultClient.Do(req)
-	if res.StatusCode != 403 {
-		t.Errorf("cross-origin: %d", res.StatusCode)
+	if res := r["result"].(map[string]any); res["total"].(float64) != 90 || res["won"] != true {
+		t.Errorf("result %v", res)
 	}
-	// wrong content type
-	req, _ = http.NewRequest("POST", e.ts.URL+"/api/matches", bytes.NewReader(b))
-	req.Header.Set("Content-Type", "text/plain")
-	res, _ = http.DefaultClient.Do(req)
-	if res.StatusCode != 415 {
-		t.Errorf("text/plain: %d", res.StatusCode)
+	if code, _ := e.post(t, "/api/games/"+id+"/finish", perfect); code != 409 {
+		t.Errorf("finished twice: %d", code)
 	}
-	if code, _, _ := e.get(t, "/api/scores?difficulty=godlike"); code != 400 {
+	code, sub := e.post(t, "/api/scores", map[string]any{"game": id, "name": "Mallory", "score": 99999999, "difficulty": "hard"})
+	if code != 200 || sub["rank"].(float64) != 1 {
+		t.Fatal(code, sub)
+	}
+	if en := sub["entry"].(map[string]any); en["name"] != "Ada" || en["score"].(float64) > 5000 {
+		t.Errorf("the client's word was taken: %v", en)
+	}
+	if code, _ := e.post(t, "/api/scores", map[string]any{"game": id}); code != 409 {
+		t.Errorf("submitted twice: %d", code)
+	}
+	_, top := e.get(t, "/api/scores?difficulty=all")
+	if l := top["entries"].([]any); len(l) != 1 || l[0].(map[string]any)["difficulty"] != "hard" {
+		t.Errorf("top %v", l)
+	}
+	if code, _ := e.get(t, "/api/scores?difficulty=nope"); code != 400 {
 		t.Errorf("bad difficulty: %d", code)
 	}
+	_, p := e.get(t, "/api/profile?name=ada")
+	if p["games"].(float64) != 1 || p["wins"].(float64) != 1 || p["strikes"].(float64) != 5 {
+		t.Errorf("profile %v", p)
+	}
 }
 
-func TestQuit(t *testing.T) {
+func TestSoloUnlocks(t *testing.T) {
 	e := newTestServer(t)
-	_, m := e.post(t, "/api/matches", setupBody("Cy"))
-	id := m["id"].(string)
-	if code, _ := e.post(t, "/api/matches/"+id+"/quit", map[string]any{}); code != 200 {
-		t.Fatalf("quit: %d", code)
+	lv := func(n int) map[string]any {
+		return map[string]any{"name": "Bo", "mode": "solo", "level": n, "difficulty": "easy", "bowler": "moose"}
 	}
-	if code, _ := e.post(t, "/api/matches/"+id+"/frames", map[string]any{"winner": 1}); code != 404 {
-		t.Errorf("frame after quit: %d", code)
+	if code, _ := e.post(t, "/api/games", lv(2)); code != 403 {
+		t.Errorf("locked level: %d", code)
+	}
+	for n := 1; n <= 2; n++ {
+		code, g := e.post(t, "/api/games", lv(n))
+		if code != 200 {
+			t.Fatal(n, code, g)
+		}
+		e.now = e.now.Add(time.Minute)
+		id := g["id"].(string)
+		if code, r := e.post(t, "/api/games/"+id+"/finish", map[string]any{"throws": 1, "pins": game.Data.Levels[n-1].Pins, "done": true}); code != 200 {
+			t.Fatal(code, r)
+		}
+		e.post(t, "/api/scores", map[string]any{"game": id})
+	}
+	_, top := e.get(t, "/api/scores?difficulty=easy")
+	l := top["entries"].([]any)
+	if len(l) != 1 || l[0].(map[string]any)["stars"].(float64) != 6 {
+		t.Errorf("solo should have one row with the sum: %v", l)
 	}
 }
 
-func TestRedirectHandler(t *testing.T) {
-	h := RedirectHandler(8443, "")
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "http://example.com:8080/x?y=1", nil))
-	if rec.Code != 301 || rec.Header().Get("Location") != "https://example.com:8443/x?y=1" {
-		t.Errorf("%d %s", rec.Code, rec.Header().Get("Location"))
+func TestRefusals(t *testing.T) {
+	e := newTestServer(t)
+	for name, head := range map[string]map[string]string{
+		"cross site": {"Sec-Fetch-Site": "cross-site"}, "origin": {"Origin": "https://evil.example"}, "form": {"Content-Type": "text/plain"},
+	} {
+		if res, _ := e.do(t, "POST", "/api/games", quick("Eve"), head); res.StatusCode < 400 {
+			t.Errorf("%s: %d", name, res.StatusCode)
+		}
+	}
+	bad := quick("Eve")
+	bad["extra"] = 1
+	if code, _ := e.post(t, "/api/games", bad); code != 400 {
+		t.Errorf("unknown field: %d", code)
+	}
+	if code, _ := e.post(t, "/api/games", quick("<script>")); code != 400 {
+		t.Errorf("name: %d", code)
+	}
+	if code, _ := e.post(t, "/api/games/"+strings.Repeat("0", 32)+"/finish", perfect); code != 404 {
+		t.Errorf("no such game: %d", code)
+	}
+	if code, _ := e.post(t, "/api/games", map[string]any{"name": strings.Repeat("x", 20<<10)}); code != 400 {
+		t.Errorf("huge body: %d", code)
+	}
+}
+
+func TestGameLimits(t *testing.T) {
+	e := newTestServer(t)
+	e.srv.games.maxIP = 3
+	first := ""
+	for i := range 4 {
+		_, g := e.post(t, "/api/games", quick("Ada"))
+		if i == 0 {
+			first = g["id"].(string)
+		}
+		e.now = e.now.Add(time.Second)
+	}
+	if e.srv.games.count() != 3 || e.srv.games.get(first) != nil {
+		t.Error("the oldest game should have been dropped")
+	}
+	e.now = e.now.Add(24 * time.Hour)
+	e.srv.games.sweep()
+	if e.srv.games.count() != 0 {
+		t.Error("idle games survive")
+	}
+}
+
+func TestRateLimit(t *testing.T) {
+	e := newTestServer(t)
+	e.srv.limiter = newLimiter(1, 3)
+	last := 0
+	for range 6 {
+		last, _ = e.get(t, "/api/info")
+	}
+	if last != 429 {
+		t.Errorf("no limit: %d", last)
 	}
 }

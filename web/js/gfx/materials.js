@@ -37,7 +37,8 @@ function patch(mat, { key, vert = '', vertPars = '', fragPars = '', color = '', 
 // a bump from a height function of the rest position
 export const bump = (h, k) => `{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float b0 = ${h}; float bx = dFdx(b0), by = dFdy(b0);
   vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1);
-  vec3 g = sign(det) * (bx * r1 + by * r2); normal = normalize(abs(det) * normal - ${k} * g); }`;
+  vec3 g = sign(det) * ${k} * (bx * r1 + by * r2) / max(abs(det), 1e-9); float px = max(length(dpx), length(dpy)), gl = length(g);
+  g *= min(1., .9 / max(gl, 1e-6)) * min(1., .012 / max(px, 1e-6)); normal = normalize(normal - g); }`;
 
 /** The skin under the fur; also bare skin where aux is 0. */
 export function skinMaterial(o = {}) {

@@ -9,7 +9,7 @@ import { rng } from './rng.js';
 
 export const DT = 1 / 240;
 // friction and bounce of the pins, bounce of the ball
-export const TUNE = { f: 0.15, e: 0.9, b: 0.1, sub: 3 };
+export const TUNE = { f: 0.15, e: 0.7, b: 0.1, sub: 3 };
 const POOL = { x: 0, y: -8, z: -30 }; // where removed bodies rest
 
 const upY = (q) => 1 - 2 * (q.x * q.x + q.z * q.z);
@@ -70,6 +70,7 @@ export class Sim {
     const box = (name, x0, x1, y0, y1, z0, z1, opt = {}) => {
       const d = R.ColliderDesc.cuboid((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2)
         .setTranslation((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).setFriction(opt.f ?? fr).setRestitution(opt.e ?? 0.25);
+      if (opt.only) d.setCollisionGroups((8 << 16) | opt.only);
       const c = w.createCollider(d);
       this.names.set(c.handle, name);
       return c;
@@ -78,10 +79,14 @@ export class Sim {
     const ins = o.insets || {}; // moved gutters: { left, right, z0, z1 }
     const l = ins.left || 0, r = ins.right || 0, z0 = ins.z0 ?? -5, z1 = ins.z1 ?? -12;
     const deck = -17.8; // the pins get a small slab of their own: contacts on a 20 m box are too coarse for them
-    box('lane', -H + l, H - r, -0.5, 0, deck, 1);
-    box('lane', -H, H, -0.2, 0, end, deck);
-    if (l) { box('lane', -H, -H + l, -0.5, 0, z0, 1); box('lane', -H, -H + l, -0.5, 0, deck, z1); }
-    if (r) { box('lane', H - r, H, -0.5, 0, z0, 1); box('lane', H - r, H, -0.5, 0, deck, z1); }
+    // and the ball a floor without a seam: a small one would trip on it
+    for (const only of [1, 2]) {
+      const g = { only }, z = only === 1 ? end : deck;
+      box('lane', -H + l, H - r, -0.5, 0, z, 1, g);
+      if (l) { box('lane', -H, -H + l, -0.5, 0, z0, 1, g); box('lane', -H, -H + l, -0.5, 0, z, z1, g); }
+      if (r) { box('lane', H - r, H, -0.5, 0, z0, 1, g); box('lane', H - r, H, -0.5, 0, z, z1, g); }
+    }
+    box('lane', -H, H, -0.2, 0, end, deck, { only: 2 });
     for (const s of [-1, 1]) {
       const inner = l || r ? H - 0.3 : H;
       const a = s * inner, b = s * (H + G);
@@ -100,7 +105,7 @@ export class Sim {
     const bs = this.ballSpec;
     this.ball = w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(POOL.x, POOL.y, POOL.z).setCcdEnabled(true).setCanSleep(false));
     const bc = w.createCollider(R.ColliderDesc.ball(bs.r).setMass(bs.mass).setFriction(0).setFrictionCombineRule(R.CoefficientCombineRule.Multiply)
-      .setRestitution(TUNE.b).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), this.ball);
+      .setRestitution(TUNE.b).setCollisionGroups((1 << 16) | 0xffff).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), this.ball);
     this.names.set(bc.handle, 'ball');
     this.ball.setEnabled(false);
 
@@ -126,7 +131,7 @@ export class Sim {
         .setAdditionalMassProperties(m, { x: 0, y: ps.com, z: 0 }, { x: ix, y: iy, z: ix }, { x: 0, y: 0, z: 0, w: 1 })
         .setAngularDamping(0.25).setCcdEnabled(false).setCanSleep(true).setSleeping(true));
       for (const pts of this.lower) {
-        const c = w.createCollider(R.ColliderDesc.convexHull(pts).setDensity(0).setFriction(this.o.pinFriction ?? TUNE.f).setRestitution(TUNE.e)
+        const c = w.createCollider(R.ColliderDesc.convexHull(pts).setDensity(0).setFriction(this.o.pinFriction ?? TUNE.f).setRestitution(TUNE.e).setCollisionGroups((2 << 16) | 0xffff)
           .setActiveEvents(R.ActiveEvents.COLLISION_EVENTS), body);
         this.names.set(c.handle, i);
       }

@@ -2,6 +2,8 @@
 // kilograms. Coordinates: the foul line is z = 0, the ball rolls towards
 // -z, x points right as the bowler sees it, y is up and the lane is y = 0.
 
+import { N_ } from '../i18n-core.js';
+
 export const LANE = {
   half: 0.527, // half the lane width (41.5 in)
   gutter: 0.235,
@@ -76,15 +78,15 @@ export const FIVE_VALUES = [2, 3, 5, 3, 2];
 
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const OILS = {
-  house: { amount: (u, v) => (1 - sm(0.55, 0.72, v)) * (1 - 0.75 * sm(0.45, 0.8, Math.abs(u))) },
-  short: { amount: (u, v) => (1 - sm(0.38, 0.48, v)) * (1 - 0.3 * sm(0.6, 0.95, Math.abs(u))) },
-  long: { amount: (u, v) => (1 - sm(0.74, 0.84, v)) * (1 - 0.35 * sm(0.6, 0.95, Math.abs(u))) },
-  flat: { amount: (u, v) => 0.85 * (1 - sm(0.62, 0.66, v)) },
-  dry: { amount: (u, v) => 0.22 * (1 - sm(0.3, 0.5, v)) },
-  flood: { amount: (u, v) => 1 - 0.8 * sm(0.88, 0.95, v) },
-  left: { amount: (u, v) => (1 - sm(0.6, 0.75, v)) * sm(0.35, -0.35, u) },
-  zigzag: { amount: (u, v) => (1 - sm(0.8, 0.9, v)) * (Math.sin(v * 22) * u > -0.12 ? 1 : 0.1) },
-  islands: { amount: (u, v) => (1 - sm(0.85, 0.95, v)) * sm(-0.1, 0.5, Math.sin(v * 19 + 1) * Math.cos(u * 4.2)) },
+  house: { name: N_('House pattern'), text: N_('Oily in the middle, dry at the sides. Friendly: miss wide and the ball hooks back.'), amount: (u, v) => (1 - sm(0.55, 0.72, v)) * (1 - 0.75 * sm(0.45, 0.8, Math.abs(u))) },
+  short: { name: N_('Short oil'), text: N_('Hooks early. Throw hard or play wide.'), amount: (u, v) => (1 - sm(0.38, 0.48, v)) * (1 - 0.3 * sm(0.6, 0.95, Math.abs(u))) },
+  long: { name: N_('Long oil'), text: N_('The ball skids almost to the pins. Aim straight.'), amount: (u, v) => (1 - sm(0.74, 0.84, v)) * (1 - 0.35 * sm(0.6, 0.95, Math.abs(u))) },
+  flat: { name: N_('Sport pattern'), text: N_('The same oil everywhere, so nothing forgives a poor aim.'), amount: (u, v) => 0.85 * (1 - sm(0.62, 0.66, v)) },
+  dry: { name: N_('Dry lane'), text: N_('Hardly any oil. Everything hooks, at once.'), amount: (u, v) => 0.22 * (1 - sm(0.3, 0.5, v)) },
+  flood: { name: N_('Flood'), text: N_('Somebody dropped the oil can.'), amount: (u, v) => 1 - 0.8 * sm(0.88, 0.95, v) },
+  left: { name: N_('Half and half'), text: N_('Oil on the left, none on the right.'), amount: (u, v) => (1 - sm(0.6, 0.75, v)) * sm(0.35, -0.35, u) },
+  zigzag: { name: N_('Zigzag'), text: N_('Oil in slanting stripes. The Kingpin drew it himself.'), amount: (u, v) => (1 - sm(0.8, 0.9, v)) * (Math.sin(v * 22) * u > -0.12 ? 1 : 0.1) },
+  islands: { name: N_('Islands'), text: N_('Puddles of oil here and there.'), amount: (u, v) => (1 - sm(0.85, 0.95, v)) * sm(-0.1, 0.5, Math.sin(v * 19 + 1) * Math.cos(u * 4.2)) },
 };
 export const MU_OIL = 0.035;
 export const MU_DRY = 0.21;

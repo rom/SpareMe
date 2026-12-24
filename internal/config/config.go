@@ -43,20 +43,21 @@ type Config struct {
 	LogLevel  string `json:"logLevel" help:"debug, info, warn or error"`
 	LogFormat string `json:"logFormat" help:"text or json"`
 
-	MaxMatches      int      `json:"maxMatches" help:"maximum number of matches kept in memory"`
-	MaxMatchesIP    int      `json:"maxMatchesPerIp" help:"maximum number of live matches per client address"`
-	MatchTTL        Duration `json:"matchTtl" help:"idle matches are dropped after this long"`
-	MinFrameSeconds int      `json:"minFrameSeconds" help:"a frame won faster than this (server clock) is rejected as implausible"`
+	MaxGames        int      `json:"maxGames" help:"maximum number of games kept in memory"`
+	MaxGamesIP      int      `json:"maxGamesPerIp" help:"maximum number of live games per client address"`
+	GameTTL         Duration `json:"gameTtl" help:"idle games are dropped after this long"`
+	MinThrowSeconds float64  `json:"minThrowSeconds" help:"a game with less time per throw than this (server clock) is rejected as implausible"`
 	RateLimit       float64  `json:"rateLimit" help:"API requests per second allowed per client address (burst = 4x)"`
 	MaxScores       int      `json:"maxScores" help:"high score entries kept per difficulty"`
 	TopN            int      `json:"topN" help:"entries in the top list"`
 	MaxProfiles     int      `json:"maxProfiles" help:"player profiles (XP) kept"`
 
-	DefaultRules      string `json:"defaultRules" help:"preselected rules: 8ball, 9ball, 10ball, uk8ball, snooker or snooker6"`
-	DefaultVenue      string `json:"defaultVenue" help:"preselected venue: pub, cellar, poolhall, beach, riverboat, club, vegas or penthouse"`
-	DefaultDifficulty string `json:"defaultDifficulty" help:"superEasy, easy, normal, hard, superHard or insane"`
-	DefaultRaceTo     int    `json:"defaultRaceTo" help:"preselected match length: frames needed to win (1-9)"`
-	DefaultTheme      string `json:"defaultTheme" help:"UI theme for new players: classic, neon, gold, ice, crimson, emerald, paper or contrast"`
+	DefaultRules      string `json:"defaultRules" help:"preselected rules: tenpin, cup, world, notap, ninepin, duckpin, candlepin, fivepin or lowball"`
+	DefaultAlley      string `json:"defaultAlley" help:"preselected alley: classic, ship, ice, moon, viking, sushi, haunted or palace"`
+	DefaultDifficulty string `json:"defaultDifficulty" help:"super-easy, easy, normal, hard, super-hard or insane"`
+	DefaultLength     int    `json:"defaultLength" help:"preselected number of frames (0 = the usual length of the rules)"`
+	DefaultTheme      string `json:"defaultTheme" help:"menu theme for new players: retro, neon, candy, ice, gold, forest, paper or contrast"`
+	DemoSeconds       int    `json:"demoSeconds" help:"start the demo after this many idle seconds on the title screen (0 = never)"`
 
 	Sandbox       bool   `json:"sandbox" help:"confine the process (master switch for the options below)"`
 	SandboxStrict bool   `json:"sandboxStrict" help:"refuse to start if any sandbox mechanism cannot be applied"`
@@ -103,12 +104,12 @@ func (d *Duration) Set(s string) error {
 // Default returns the built-in defaults.
 func Default() Config {
 	return Config{
-		Listen: "0.0.0.0", Port: 8300, DataDir: "data", Title: "SpareMe",
+		Listen: "0.0.0.0", Port: 8300, DataDir: "data", Title: "Spare Me!",
 		FrameAncestors: "'self'",
 		LogLevel:       "info", LogFormat: "text",
-		MaxMatches: 1000, MaxMatchesIP: 8, MatchTTL: Duration{3 * time.Hour}, MinFrameSeconds: 4, RateLimit: 20,
+		MaxGames: 2000, MaxGamesIP: 16, GameTTL: Duration{3 * time.Hour}, MinThrowSeconds: 1.5, RateLimit: 20,
 		MaxScores: 100, TopN: 10, MaxProfiles: 5000,
-		DefaultRules: "8ball", DefaultVenue: "pub", DefaultDifficulty: "normal", DefaultRaceTo: 3, DefaultTheme: "classic",
+		DefaultRules: "tenpin", DefaultAlley: "classic", DefaultDifficulty: "normal", DefaultLength: 0, DefaultTheme: "retro", DemoSeconds: 60,
 		Sandbox: true, Landlock: true, Seccomp: true, DropCaps: true, NoNewPrivs: true,
 	}
 }
@@ -312,12 +313,12 @@ func stripComments(b []byte) []byte {
 }
 
 var (
-	// Rules, Venues, Difficulties and Themes mirror internal/game and the
-	// web client; a test checks that they agree.
-	Rules        = []string{"8ball", "9ball", "10ball", "uk8ball", "snooker", "snooker6"}
-	Venues       = []string{"pub", "cellar", "poolhall", "beach", "riverboat", "club", "vegas", "penthouse"}
-	Difficulties = []string{"superEasy", "easy", "normal", "hard", "superHard", "insane"}
-	Themes       = []string{"classic", "neon", "gold", "ice", "crimson", "emerald", "paper", "contrast"}
+	// Rules, Alleys and Difficulties mirror internal/game (a test checks
+	// that they agree), Themes web/css/themes.css.
+	Rules        = []string{"tenpin", "cup", "world", "notap", "ninepin", "duckpin", "candlepin", "fivepin", "lowball"}
+	Alleys       = []string{"classic", "ship", "ice", "moon", "viking", "sushi", "haunted", "palace"}
+	Difficulties = []string{"super-easy", "easy", "normal", "hard", "super-hard", "insane"}
+	Themes       = []string{"retro", "neon", "candy", "ice", "gold", "forest", "paper", "contrast"}
 )
 
 func oneOf(name, v string, list []string) error {
@@ -372,11 +373,11 @@ func (c *Config) Validate() error {
 	if c.LogFormat != "text" && c.LogFormat != "json" {
 		add(errors.New("logFormat must be text or json"))
 	}
-	if c.MaxMatches < 1 || c.MaxMatchesIP < 1 || c.MatchTTL.Duration < time.Minute {
-		add(errors.New("maxMatches and maxMatchesPerIp must be >= 1, matchTtl >= 1m"))
+	if c.MaxGames < 1 || c.MaxGamesIP < 1 || c.GameTTL.Duration < time.Minute {
+		add(errors.New("maxGames and maxGamesPerIp must be >= 1, gameTtl >= 1m"))
 	}
-	if c.MinFrameSeconds < 0 || c.MinFrameSeconds > 600 {
-		add(errors.New("minFrameSeconds must be 0-600"))
+	if !(c.MinThrowSeconds >= 0 && c.MinThrowSeconds <= 60) {
+		add(errors.New("minThrowSeconds must be 0-60"))
 	}
 	if c.RateLimit <= 0 {
 		add(errors.New("rateLimit must be > 0"))
@@ -385,11 +386,14 @@ func (c *Config) Validate() error {
 		add(errors.New("maxScores, topN (<= maxScores) and maxProfiles must be >= 1"))
 	}
 	add(oneOf("defaultRules", c.DefaultRules, Rules))
-	add(oneOf("defaultVenue", c.DefaultVenue, Venues))
+	add(oneOf("defaultAlley", c.DefaultAlley, Alleys))
 	add(oneOf("defaultDifficulty", c.DefaultDifficulty, Difficulties))
 	add(oneOf("defaultTheme", c.DefaultTheme, Themes))
-	if c.DefaultRaceTo < 1 || c.DefaultRaceTo > 9 {
-		add(errors.New("defaultRaceTo must be 1-9"))
+	if c.DefaultLength < 0 || c.DefaultLength > 20 {
+		add(errors.New("defaultLength must be 0-20"))
+	}
+	if c.DemoSeconds < 0 {
+		add(errors.New("demoSeconds must be >= 0"))
 	}
 	if c.Title == "" || len(c.Title) > 64 {
 		add(errors.New("title must be 1-64 characters"))
